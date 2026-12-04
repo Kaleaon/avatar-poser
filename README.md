@@ -40,6 +40,23 @@ page in a WebView, with native Android file picking and Downloads saving.
   from the unpkg CDN, so the first launch needs internet; the APK itself
   stays small.
 
+## Bug reporting
+
+Fully hands-off, same system as the rest of the family: crashes, native
+errors, WebView console errors, and page JS errors are captured by
+`BugReporter.kt`, redacted (passwords / tokens / keys stripped at capture
+time), queued on disk first, and POSTed silently in the background to
+`https://bug-report-endpoint.kalaeon.workers.dev/report`. A report leaves
+the on-device queue only when the server accepts it; offline reports go
+out at the next launch. The page's **Report bug** button files a manual
+report the same way. No mail composer, no tap-to-send, no account.
+
+The ingest key reaches the app as `BuildConfig.BUG_REPORT_KEY`: CI fills
+it from the repo's `BUG_REPORT_KEY` GitHub Actions secret (set 2026-12-04,
+verified in the repo's secrets list). It is a write-only key for this one
+endpoint. Builds without it (forks, local dev) queue reports on-device
+and never crash over it.
+
 ## Building
 
 CI is the supported build path: push to `main` and the

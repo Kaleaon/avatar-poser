@@ -10,6 +10,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Baked into the APK as BuildConfig.BUG_REPORT_KEY so the app's
+      # hands-off bug reports can authenticate to the report endpoint.
+      # Write-only ingest key; a fork/PR without the secret builds with
+      # a blank key and reports simply queue on-device.
+      BUG_REPORT_KEY: ${{ secrets.BUG_REPORT_KEY }}
     steps:
       - uses: actions/checkout@v4
 
