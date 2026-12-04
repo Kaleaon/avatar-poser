@@ -67,5 +67,7 @@ android {
     }
 }
 
-// No library dependencies: the shell is a plain Activity + WebView, and the
-// poser itself is the bundled three.js page in src/main/assets/poser.html.
+dependencies {
+    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.webkit:webkit:1.12.1")
+}

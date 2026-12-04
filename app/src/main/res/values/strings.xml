@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Avatar Poser</string>
+    <string name="poses_header_default">Character Poses</string>
+    <string name="poses_header_count">Poses (%1$d)</string>
+    <string name="poses_header_active">Pose: %1$s</string>
+    <string name="action_reset_pose">Reset</string>
+    <string name="action_reset_pose_desc">Reset avatar to bind pose</string>
+    <string name="action_all_poses">All Poses</string>
+    <string name="action_all_poses_desc">Open categorized pose selector dialog</string>
+    <string name="dialog_select_pose_title">Select Character Pose</string>
+    <string name="dialog_close">Close</string>
+    <string name="pose_list_desc">Character poses from poses.json</string>
+    <string name="action_filter_favorites_desc">Filter poses by favorites</string>
+    <string name="favorite_add_desc">Add %1$s to favorites</string>
+    <string name="favorite_remove_desc">Remove %1$s from favorites</string>
+    <string name="empty_favorites_hint">No favorite poses yet. Tap the star on any pose to save it.</string>
+</resources>

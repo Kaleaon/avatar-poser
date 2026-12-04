@@ -3,94 +3,199 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Avatar Poser</title>
+<title>Avatar Poser — Bento</title>
+<link rel="icon" href="data:,">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, sans-serif; background:#14171c; color:#e8ebf0; }
-  header { padding:10px 12px; background:#1c2129; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  header h1 { font-size:17px; margin:0 8px 0 0; }
-  button, .filebtn { background:#2b6cb0; color:#fff; border:0; border-radius:8px; padding:9px 12px; font-size:14px; }
-  button.secondary { background:#39424f; }
+  body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#14171c; color:#e8ebf0; }
+  header { padding:8px 12px; background:#1c2129; display:flex; flex-wrap:wrap; gap:6px; align-items:center; border-bottom:1px solid #2b3340; }
+  header h1 { font-size:15px; margin:0 6px 0 0; font-weight:700; letter-spacing:.02em; }
+  button, .filebtn { background:#2b6cb0; color:#fff; border:0; border-radius:8px; padding:8px 11px; font-size:13px; cursor:pointer; }
+  button.secondary { background:#2c3442; color:#e2e8f0; }
+  button.sel, .tabbtn.active { background:#2b6cb0; color:#fff; }
   button:active { filter:brightness(1.2); }
   input[type=file] { display:none; }
-  #stage { position:relative; height:52vh; background:#0d0f12; touch-action:none; }
+  #stage { position:relative; height:46vh; min-height:240px; background:#0d0f12; touch-action:none; }
   canvas { display:block; }
-  #hint { position:absolute; left:10px; bottom:8px; font-size:12px; color:#aeb8c4; background:rgba(0,0,0,.45); padding:4px 8px; border-radius:6px; }
-  main { padding:10px 12px 28px; display:grid; gap:14px; }
-  section { background:#1c2129; border-radius:10px; padding:10px 12px; }
-  section h2 { font-size:14px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.06em; color:#9fb4cc; }
-  #boneList { max-height:180px; overflow:auto; display:grid; gap:4px; }
-  #boneList button { background:#262d38; text-align:left; padding:8px 10px; }
+  #hint { position:absolute; left:8px; bottom:8px; right:8px; font-size:11px; color:#aeb8c4; background:rgba(13,15,18,.68); padding:4px 8px; border-radius:6px; pointer-events:none; }
+  main { padding:10px 12px 24px; display:grid; gap:10px; }
+  #status { font-size:12px; color:#9fb4cc; min-height:16px; padding:0 2px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .tabbtn { background:#222833; color:#aeb8c4; border:1px solid #303846; border-radius:8px; padding:7px 11px; font-size:12px; font-weight:600; }
+  .tabbtn.active { border-color:#5ca0e6; }
+  .panel { display:none; gap:10px; }
+  .panel.active { display:grid; }
+  section { background:#1c2129; border-radius:10px; padding:10px 12px; border:1px solid #262e3a; }
+  section h2 { font-size:12px; margin:0 0 8px; text-transform:uppercase; letter-spacing:.07em; color:#9fb4cc; display:flex; justify-content:space-between; align-items:center; }
+  #boneList { max-height:175px; overflow:auto; display:grid; gap:4px; }
+  #boneList button { background:#262d38; text-align:left; padding:7px 10px; font-size:12px; }
   #boneList button.sel { background:#2b6cb0; }
-  .sliderRow { display:grid; grid-template-columns:22px 1fr 52px; gap:8px; align-items:center; margin:6px 0; }
-  input[type=range] { width:100%; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; }
-  #status { font-size:13px; color:#aeb8c4; min-height:18px; }
+  .sliderRow { display:grid; grid-template-columns:92px 1fr 48px; gap:8px; align-items:center; margin:5px 0; font-size:12px; }
+  .sliderRow.axis { grid-template-columns:22px 1fr 48px; }
+  .sliderRow span:last-child { text-align:right; color:#9fb4cc; font-variant-numeric:tabular-nums; }
+  input[type=range] { width:100%; accent-color:#3b82f6; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .swatch { width:28px; height:28px; border-radius:50%; border:2px solid #39424f; padding:0; }
+  .swatch.sel { border-color:#fff; transform:scale(1.1); }
+  .chipbtn { padding:6px 10px; font-size:12px; border-radius:7px; }
   dialog { background:#1c2129; color:#e8ebf0; border:1px solid #39424f; border-radius:12px; max-width:92vw; }
   dialog button { margin-top:10px; }
   code { background:#262d38; padding:1px 5px; border-radius:4px; }
+  .pillnote { font-size:11px; color:#8fa0b5; }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  "three": "./three/build/three.module.js",
+  "three/addons/": "./three/examples/jsm/"
 } }
 </script>
 </head>
 <body>
 <header>
   <h1>Avatar Poser</h1>
-  <label class="filebtn" for="modelFile">Load model (.glb/.gltf/.blend)</label>
+  <label class="filebtn" for="modelFile">Load GLB</label>
   <input type="file" id="modelFile" accept=".glb,.gltf,.blend">
-  <label class="filebtn" for="bvhFile">Load .bvh motion</label>
+  <label class="filebtn" for="bvhFile">Load BVH</label>
   <input type="file" id="bvhFile" accept=".bvh">
+  <button id="frameView" class="secondary">Frame</button>
   <button id="resetPose" class="secondary">Reset pose</button>
-  <button id="reportBug" class="secondary">Report bug</button>
 </header>
-<div id="stage"><div id="hint">Drag to orbit &middot; pinch to zoom &middot; tap a glowing joint, then drag it to bend &middot; two-finger drag on a joint twists</div></div>
+
+<div id="stage">
+  <div id="hint">Drag to orbit · pinch to zoom · tap glowing joint &amp; drag to bend · two-finger drag twists</div>
+</div>
+
 <main>
-  <div id="status">Loading the 3D engine… (needs internet once, for the three.js CDN)</div>
+  <div id="status">Loading 3D engine…</div>
 
-  <section>
-    <h2>Bones</h2>
-    <div id="boneList"><em>No rig loaded yet.</em></div>
-  </section>
+  <div class="tabs" id="tabBar">
+    <button class="tabbtn active" data-tab="shape">Body &amp; Shape</button>
+    <button class="tabbtn" data-tab="hands">Bento Hands</button>
+    <button class="tabbtn" data-tab="bones">Bones</button>
+    <button class="tabbtn" data-tab="motion">Presets &amp; BVH</button>
+    <button class="tabbtn" data-tab="export">Export</button>
+  </div>
 
-  <section>
-    <h2>Selected bone rotation</h2>
-    <div id="selName">None selected</div>
-    <div class="sliderRow"><span>X</span><input type="range" id="rotX" min="-180" max="180" value="0"><span id="rotXv">0°</span></div>
-    <div class="sliderRow"><span>Y</span><input type="range" id="rotY" min="-180" max="180" value="0"><span id="rotYv">0°</span></div>
-    <div class="sliderRow"><span>Z</span><input type="range" id="rotZ" min="-180" max="180" value="0"><span id="rotZv">0°</span></div>
-    <div class="row">
-      <button id="zeroBone" class="secondary">Zero bone</button>
-    </div>
-  </section>
+  <!-- TAB 1: BODY TYPE, SIZING, SHAPING, SKINNING & BENTO EXTRAS -->
+  <div class="panel active" id="tab-shape">
+    <section>
+      <h2>SL Body Shapes &amp; Types</h2>
+      <div class="row" id="bodyTypes"></div>
+    </section>
 
-  <section>
-    <h2>Preset poses</h2>
-    <div class="row" id="presets"></div>
-  </section>
+    <section>
+      <h2>
+        <span>SL Sizing &amp; Shaping (0–100)</span>
+        <button id="resetShape" class="secondary chipbtn">Reset Shape</button>
+      </h2>
+      <div class="row" id="shapeCatRow" style="margin-bottom:8px;">
+        <button class="secondary chipbtn sel" data-cat="all">All</button>
+        <button class="secondary chipbtn" data-cat="body">Body</button>
+        <button class="secondary chipbtn" data-cat="torso">Torso</button>
+        <button class="secondary chipbtn" data-cat="legs">Legs</button>
+        <button class="secondary chipbtn" data-cat="head">Head</button>
+      </div>
+      <div id="shapeSliders"></div>
+    </section>
 
-  <section>
-    <h2>Motion (built-in clips + BVH)</h2>
-    <div class="row">
-      <button id="playPause" class="secondary">Play / Pause</button>
-      <span id="clipName">No clip</span>
-    </div>
-    <div class="sliderRow"><span>▶</span><input type="range" id="scrub" min="0" max="1000" value="0"><span id="scrubT">0.0s</span></div>
-  </section>
+    <section>
+      <h2>SL Skin Weighting &amp; Bento Extras</h2>
+      <div class="row" style="margin-bottom:8px;">
+        <span class="pillnote">Skin tone:</span>
+        <div class="row" id="skinSwatches"></div>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <span class="pillnote">Surface:</span>
+        <button id="surfSuit" class="secondary chipbtn sel">Studio Suit</button>
+        <button id="surfSkin" class="secondary chipbtn">Full Skin</button>
+        <button id="surfWeights" class="secondary chipbtn">SL Weight Paint</button>
+      </div>
+      <div class="row">
+        <span class="pillnote">Bento rig:</span>
+        <button id="toggleEars" class="secondary chipbtn">Pointed Ears</button>
+        <button id="toggleTail" class="secondary chipbtn">Bento Tail</button>
+        <button id="toggleWings" class="secondary chipbtn">Bento Wings</button>
+      </div>
+    </section>
+  </div>
 
-  <section>
-    <h2>Export</h2>
-    <div class="row">
-      <button id="exportJson">Save pose JSON</button>
-      <button id="exportPng">Save PNG snapshot</button>
-      <label class="filebtn" for="poseFile">Import pose JSON</label>
-      <input type="file" id="poseFile" accept=".json,application/json">
-    </div>
-  </section>
+  <!-- TAB 2: BENTO HANDS & FINGERS -->
+  <div class="panel" id="tab-hands">
+    <section>
+      <h2>
+        <span>Bento Hand Poses</span>
+        <span class="row">
+          <button class="secondary chipbtn handSide sel" data-side="both">Both</button>
+          <button class="secondary chipbtn handSide" data-side="L">Left</button>
+          <button class="secondary chipbtn handSide" data-side="R">Right</button>
+        </span>
+      </h2>
+      <div class="row" id="handPresets"></div>
+    </section>
+    <section>
+      <h2>Finger Curl Sliders (Bento 3-Joint Chains)</h2>
+      <div id="fingerSliders"></div>
+    </section>
+  </div>
+
+  <!-- TAB 3: BONE LIST & AXIS SLIDERS -->
+  <div class="panel" id="tab-bones">
+    <section>
+      <h2>
+        <span>Bento Bones</span>
+        <span class="row" id="boneFilterRow">
+          <button class="secondary chipbtn sel" data-filter="all">All</button>
+          <button class="secondary chipbtn" data-filter="body">Body</button>
+          <button class="secondary chipbtn" data-filter="handL">L Hand</button>
+          <button class="secondary chipbtn" data-filter="handR">R Hand</button>
+          <button class="secondary chipbtn" data-filter="extras">Extras</button>
+        </span>
+      </h2>
+      <div id="boneList"><em>No rig loaded yet.</em></div>
+    </section>
+
+    <section>
+      <h2>Selected Bone Rotation</h2>
+      <div id="selName" style="font-size:13px; margin-bottom:4px;">None selected</div>
+      <div class="sliderRow axis"><span>X</span><input type="range" id="rotX" min="-180" max="180" value="0"><span id="rotXv">0°</span></div>
+      <div class="sliderRow axis"><span>Y</span><input type="range" id="rotY" min="-180" max="180" value="0"><span id="rotYv">0°</span></div>
+      <div class="sliderRow axis"><span>Z</span><input type="range" id="rotZ" min="-180" max="180" value="0"><span id="rotZv">0°</span></div>
+      <div class="row" style="margin-top:6px;">
+        <button id="zeroBone" class="secondary">Zero bone</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB 4: PRESETS & BVH MOTION -->
+  <div class="panel" id="tab-motion">
+    <section>
+      <h2>Preset Poses</h2>
+      <div class="row" id="presets"></div>
+    </section>
+
+    <section>
+      <h2>Motion (Built-in Clips + BVH)</h2>
+      <div class="row" style="margin-bottom:6px;">
+        <button id="playPause" class="secondary">Play / Pause</button>
+        <span id="clipName" class="pillnote">No clip</span>
+      </div>
+      <div class="sliderRow axis"><span>▶</span><input type="range" id="scrub" min="0" max="1000" value="0"><span id="scrubT">0.0s</span></div>
+    </section>
+  </div>
+
+  <!-- TAB 5: EXPORT -->
+  <div class="panel" id="tab-export">
+    <section>
+      <h2>Export / Import Pose</h2>
+      <div class="row">
+        <button id="exportJson">Save pose JSON</button>
+        <button id="exportPng">Save PNG snapshot</button>
+        <label class="filebtn" for="poseFile">Import pose JSON</label>
+        <input type="file" id="poseFile" accept=".json,application/json">
+      </div>
+    </section>
+  </div>
 </main>
 
 <dialog id="blendHelp">
@@ -101,110 +206,197 @@
     <li>File → Export → glTF 2.0 (.glb/.gltf), choose <b>Binary (.glb)</b>.</li>
     <li>Load that .glb in Avatar Poser.</li>
   </ol>
-  <p>See RESEARCH.md in the project repo for a future server-side headless-Blender converter idea.</p>
   <button onclick="document.getElementById('blendHelp').close()">OK</button>
 </dialog>
 
 <script>
-  // Hands-off bug reporting (native side: BugReporter.kt). Registered in a
-  // plain script, before the module below, so errors are caught even if
-  // the three.js CDN import itself fails. In a plain browser (no native
-  // bridge) these are no-ops.
-  window.__poserReportError = function (title, detail) {
-    try {
-      if (window.AvatarPoser && window.AvatarPoser.reportError) {
-        window.AvatarPoser.reportError(String(title), String(detail).slice(0, 8000));
-      }
-    } catch (e) { /* reporting must never break the page */ }
-  };
-  window.addEventListener('error', function (ev) {
-    window.__poserReportError('Page error', (ev.message || 'unknown error') + ' @ ' + (ev.filename || '') + ':' + (ev.lineno || ''));
+  window.addEventListener('error', function(ev) {
+    var s = document.getElementById('status');
+    if (s && s.textContent.indexOf('Loading 3D') === 0) {
+      s.textContent = '3D engine error: ' + (ev.message || 'failed to load script');
+    }
   });
-  window.addEventListener('unhandledrejection', function (ev) {
-    var r = ev.reason || {};
-    window.__poserReportError('Unhandled promise rejection', r.stack || r.message || String(r));
+  window.addEventListener('unhandledrejection', function(ev) {
+    var s = document.getElementById('status');
+    if (s && s.textContent.indexOf('Loading 3D') === 0) {
+      s.textContent = '3D engine load failed: ' + (ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason));
+    }
   });
 </script>
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { BVHLoader } from 'three/addons/loaders/BVHLoader.js';
+import * as THREE from './three/build/three.module.js';
+import { OrbitControls } from './three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from './three/examples/jsm/loaders/GLTFLoader.js';
+import { BVHLoader } from './three/examples/jsm/loaders/BVHLoader.js';
 
 const statusEl = document.getElementById('status');
-const setStatus = (m) => { statusEl.textContent = m; if (window.AvatarPoser) AvatarPoser.toast(m); };
+const setStatus = (m) => { statusEl.textContent = m; };
 const stage = document.getElementById('stage');
 
-const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+// ---------- tabs ----------
+document.querySelectorAll('#tabBar .tabbtn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#tabBar .tabbtn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
+// ---------- Three.js scene ----------
+function createRenderer(){
+  const attempts = [
+    { antialias:true, preserveDrawingBuffer:true },
+    { antialias:false, preserveDrawingBuffer:true, powerPreference:'default' }
+  ];
+  let lastErr = null;
+  for (const opts of attempts) {
+    try {
+      return new THREE.WebGLRenderer(opts);
+    } catch (e) {
+      lastErr = e;
+      console.warn('WebGLRenderer attempt failed:', opts, e?.message || e);
+    }
+  }
+  const msg = 'WebGL unavailable: ' + (lastErr?.message || 'context failed');
+  setStatus(msg);
+  throw lastErr || new Error(msg);
+}
+
+const renderer = createRenderer();
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d0f12);
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
-camera.position.set(0, 1.6, 4);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 1000);
+camera.position.set(0.75, 1.45, 2.75);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1, 0);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x334, 1.1));
-const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3,5,4); scene.add(key);
+controls.target.set(0, 0.95, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(2.5, 4.5, 3.5); scene.add(key);
+const rim = new THREE.DirectionalLight(0x88bbff, 0.6); rim.position.set(-2.5, 2.2, -3.0); scene.add(rim);
 scene.add(new THREE.GridHelper(10, 20, 0x3a4353, 0x232a35));
 
 function resize(){
   const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
   renderer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(resize).observe(stage);
+}
+resize();
+requestAnimationFrame(resize);
 
-// ---------- model state ----------
-let root = null, bones = [], restPose = new Map(), selected = null;
+// ---------- model & rig state ----------
+let root = null, isBuiltInAvatar = true, bones = [], restPose = new Map(), selected = null;
 let mixer = null, action = null, clipDur = 0, playing = false;
+let boneFilter = 'all';
 const clock = new THREE.Clock();
+
+const jointGroup = new THREE.Group(); scene.add(jointGroup);
+const jointGeoLarge = new THREE.SphereGeometry(0.026, 10, 8);
+const jointGeoSmall = new THREE.SphereGeometry(0.010, 8, 6);
+const jointMatDefault = new THREE.MeshBasicMaterial({ color:0x66aaff, transparent:true, opacity:0.82, depthTest:false });
+const jointMatSelected = new THREE.MeshBasicMaterial({ color:0xffb74d, transparent:true, opacity:0.95, depthTest:false });
 
 function frameObject(obj){
   const box = new THREE.Box3().setFromObject(obj);
+  if (box.isEmpty()) return;
   const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-  const d = Math.max(size.x, size.y, size.z) * 2.2 + 0.5;
-  camera.position.set(c.x + d*0.4, c.y + size.y*0.2, c.z + d);
+  const d = Math.max(size.x, size.y, size.z) * 1.95 + 0.35;
+  camera.position.set(c.x + d*0.35, c.y + size.y*0.14, c.z + d);
   controls.target.copy(c); controls.update();
 }
+document.getElementById('frameView').onclick = () => { if (root) frameObject(root); };
+
+function isSmallBone(name){
+  const n = name.toLowerCase();
+  return n.includes('handthumb') || n.includes('handindex') || n.includes('handmiddle') ||
+    n.includes('handring') || n.includes('handpinky') || n.includes('toe') ||
+    n.includes('ear') || n.includes('jaw') || n.includes('tail') || n.includes('wing');
+}
+
+function boneGroupOf(name){
+  const n = name.toLowerCase();
+  if (n.includes('hand') && n.includes('left')) return 'handL';
+  if (n.includes('hand') && n.includes('right')) return 'handR';
+  if (n.includes('tail') || n.includes('wing') || n.includes('ear') || n.includes('jaw')) return 'extras';
+  return 'body';
+}
+
+function renderBoneList(){
+  const list = document.getElementById('boneList');
+  list.innerHTML = '';
+  const filtered = bones.filter(b => boneFilter === 'all' || boneGroupOf(b.name) === boneFilter);
+  if (!filtered.length) {
+    list.innerHTML = '<em>No bones in this filter.</em>';
+    return;
+  }
+  filtered.forEach(b => {
+    const btn = document.createElement('button');
+    btn.textContent = b.name || '(unnamed bone)';
+    if (b === selected) btn.classList.add('sel');
+    btn.onclick = () => selectBone(b);
+    b.userData.listBtn = btn;
+    list.appendChild(btn);
+  });
+}
+
+document.querySelectorAll('#boneFilterRow button').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#boneFilterRow button').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    boneFilter = btn.dataset.filter;
+    renderBoneList();
+  };
+});
 
 function collectBones(){
   bones = []; restPose.clear();
-  root.traverse(o => { if (o.isBone) { bones.push(o); restPose.set(o, { p:o.position.clone(), q:o.quaternion.clone() }); } });
-  const list = document.getElementById('boneList');
-  list.innerHTML = bones.length ? '' : '<em>No bones found — model is not rigged.</em>';
-  bones.forEach(b => {
-    const btn = document.createElement('button');
-    btn.textContent = b.name || '(unnamed bone)';
-    btn.onclick = () => selectBone(b);
-    b.userData.listBtn = btn; list.appendChild(btn);
+  root.traverse(o => {
+    if (o.isBone) {
+      bones.push(o);
+      restPose.set(o, { p:o.position.clone(), q:o.quaternion.clone() });
+    }
   });
-  // joint handles for touch dragging
+  renderBoneList();
   jointGroup.clear();
   bones.forEach(b => {
-    const s = new THREE.Mesh(jointGeo, jointMat.clone());
-    s.userData.bone = b; jointGroup.add(s);
+    const geo = isSmallBone(b.name) ? jointGeoSmall : jointGeoLarge;
+    const s = new THREE.Mesh(geo, b === selected ? jointMatSelected : jointMatDefault);
+    s.userData.bone = b;
+    jointGroup.add(s);
   });
 }
-const jointGroup = new THREE.Group(); scene.add(jointGroup);
-const jointGeo = new THREE.SphereGeometry(0.035, 12, 10);
-const jointMat = new THREE.MeshBasicMaterial({ color:0x66aaff, transparent:true, opacity:0.85, depthTest:false });
 
 function selectBone(b){
   selected = b;
   document.querySelectorAll('#boneList button').forEach(x => x.classList.remove('sel'));
   if (b?.userData.listBtn) b.userData.listBtn.classList.add('sel');
+  jointGroup.children.forEach(s => {
+    s.material = (s.userData.bone === b) ? jointMatSelected : jointMatDefault;
+  });
   document.getElementById('selName').textContent = b ? ('Selected: ' + (b.name || '(unnamed)')) : 'None selected';
+  if (shapeState.suitMode === 'weights') applyWeightPaintColors();
   syncSliders();
 }
+
 function syncSliders(){
   if (!selected) return;
   const e = new THREE.Euler().setFromQuaternion(selected.quaternion, 'XYZ');
-  const set = (id, vid, v) => { document.getElementById(id).value = THREE.MathUtils.radToDeg(v).toFixed(0); document.getElementById(vid).textContent = Math.round(THREE.MathUtils.radToDeg(v)) + '°'; };
+  const set = (id, vid, v) => {
+    document.getElementById(id).value = THREE.MathUtils.radToDeg(v).toFixed(0);
+    document.getElementById(vid).textContent = Math.round(THREE.MathUtils.radToDeg(v)) + '°';
+  };
   set('rotX','rotXv',e.x); set('rotY','rotYv',e.y); set('rotZ','rotZv',e.z);
 }
+
 ['rotX','rotY','rotZ'].forEach((id, i) => {
   document.getElementById(id).addEventListener('input', ev => {
     if (!selected) return;
+    flushPoseTween();
     const e = new THREE.Euler().setFromQuaternion(selected.quaternion, 'XYZ');
     e[['x','y','z'][i]] = THREE.MathUtils.degToRad(+ev.target.value);
     selected.quaternion.setFromEuler(e); syncSliders();
@@ -212,36 +404,36 @@ function syncSliders(){
 });
 document.getElementById('zeroBone').onclick = () => {
   if (!selected) return;
+  flushPoseTween();
   const r = restPose.get(selected); if (r) selected.quaternion.copy(r.q); syncSliders();
 };
-document.getElementById('resetPose').onclick = () => {
+document.getElementById('resetPose').onclick = () => resetToBindPose(true);
+
+function resetToBindPose(notifyNative = true){
+  poseTween = null;
   restPose.forEach((r, b) => { b.position.copy(r.p); b.quaternion.copy(r.q); });
   if (action) { action.stop(); action = null; }
-  syncSliders(); setStatus('Pose reset to bind pose.');
-};
-document.getElementById('reportBug').onclick = () => {
-  const detail = 'User-filed report from Avatar Poser. Status: ' +
-    (document.getElementById('status')?.textContent || '') +
-    ' Bones loaded: ' + bones.length + '. Selected bone: ' + (selected ? selected.name : 'none') + '.';
-  try {
-    if (window.AvatarPoser && window.AvatarPoser.reportBug) {
-      window.AvatarPoser.reportBug('Manual report from Avatar Poser', detail);
-    } else {
-      setStatus('Bug reports need the Android app — in a browser there is no report bridge.');
-    }
-  } catch (e) { setStatus('Could not queue the bug report.'); }
-};
+  setActivePoseId('bind_t_pose');
+  syncSliders();
+  setStatus('Pose reset to bind pose.');
+  if (notifyNative && window.AvatarPoser?.onPoseApplied) {
+    window.AvatarPoser.onPoseApplied('bind_t_pose', 'T-Pose');
+  }
+}
 
 function loadGLB(url, name){
   new GLTFLoader().load(url, g => {
     if (root) scene.remove(root);
+    isBuiltInAvatar = false;
+    poseTween = null;
     root = g.scene; scene.add(root);
     const helper = new THREE.SkeletonHelper(root); root.add(helper);
     collectBones(); frameObject(root);
     mixer = g.animations.length ? new THREE.AnimationMixer(root) : null;
     if (mixer) playClip(g.animations[0]); else setClipLabel('No built-in clip');
+    setActivePoseId('');
     setStatus('Loaded ' + name + ' — ' + bones.length + ' bones.');
-  }, undefined, e => { setStatus('Load failed: ' + e.message); window.__poserReportError('Model load failed: ' + name, e.message || String(e)); });
+  }, undefined, e => setStatus('Load failed: ' + e.message));
 }
 function setClipLabel(t){ document.getElementById('clipName').textContent = t; }
 function playClip(clip){
@@ -251,18 +443,51 @@ function playClip(clip){
   setClipLabel(clip.name || 'clip');
 }
 
-// ---------- presets (role-based, Mixamo/Rigify-style names) ----------
+// ---------- roleOf: supports Second Life Bento, Mixamo, Rigify, VRM ----------
 function roleOf(name){
-  const n = name.toLowerCase().replace(/^(mixamorig[:_]?)/,'');
-  const side = n.includes('left') ? 'L' : n.includes('right') ? 'R' : '';
+  const raw = name.toLowerCase();
+  let side = '';
+  if (raw.includes('left') || /(^|[._-])l($|[._-])/.test(raw)) side = 'L';
+  else if (raw.includes('right') || /(^|[._-])r($|[._-])/.test(raw)) side = 'R';
+
+  // Second Life Bento exact skeleton names first
+  if (raw === 'mpelvis') return 'hips';
+  if (raw === 'mtorso') return 'spine';
+  if (raw === 'mchest') return 'chest';
+  if (raw === 'mneck') return 'neck';
+  if (raw === 'mhead') return 'head';
+  if (raw === 'mjaw') return 'jaw';
+  if (raw.startsWith('mear')) return 'ear' + side;
+  if (raw.startsWith('mcollar')) return 'shoulder' + side;
+  if (raw.startsWith('mshoulder')) return 'upperArm' + side;
+  if (raw.startsWith('melbow')) return 'foreArm' + side;
+  if (raw.startsWith('mwrist')) return 'hand' + side;
+  if (raw.startsWith('mhip')) return 'thigh' + side;
+  if (raw.startsWith('mknee')) return 'shin' + side;
+  if (raw.startsWith('mankle')) return 'foot' + side;
+  if (raw.startsWith('mtoe')) return 'toe' + side;
+  if (raw.startsWith('mfoot')) return 'foot' + side;
+
+  // Bento fingers: mHandThumb1Left .. mHandPinky3Right
+  const fMatch = raw.match(/^mhand(thumb|index|middle|ring|pinky)([123])(left|right)$/);
+  if (fMatch) return fMatch[1] + fMatch[2] + (fMatch[3] === 'left' ? 'L' : 'R');
+
+  // Bento tail & wings
+  const tMatch = raw.match(/^mtail([1-6])$/);
+  if (tMatch) return 'tail' + tMatch[1];
+  const wMatch = raw.match(/^mwing([1-4])(left|right)$/);
+  if (wMatch) return 'wing' + wMatch[1] + (wMatch[2] === 'left' ? 'L' : 'R');
+
+  // Mixamo / Rigify / VRM fallback
+  const n = raw.replace(/^(mixamorig[:_]?)/,'');
   if (n.includes('hips')||n.includes('pelvis')||n.includes('root')) return 'hips';
-  if (n.includes('spine2')||n.includes('chest')) return 'chest'+side;
-  if (n.includes('spine')) return 'spine';
+  if (n.includes('spine2')||n.includes('chest')||n.includes('upperchest')) return 'chest';
+  if (n.includes('spine')||n.includes('torso')) return 'spine';
   if (n.includes('neck')) return 'neck';
   if (n.includes('head')) return 'head';
-  if (n.includes('shoulder')||n.includes('clavicle')) return 'shoulder'+side;
-  if ((n.includes('arm')&&!n.includes('forearm'))||n.includes('upperarm')) return 'upperArm'+side;
+  if (n.includes('shoulder')||n.includes('clavicle')||n.includes('collar')) return 'shoulder'+side;
   if (n.includes('forearm')||n.includes('lowerarm')||n.includes('elbow')) return 'foreArm'+side;
+  if (n.includes('upperarm')||n.includes('arm')) return 'upperArm'+side;
   if (n.includes('hand')||n.includes('wrist')) return 'hand'+side;
   if (n.includes('upleg')||n.includes('upperleg')||n.includes('thigh')) return 'thigh'+side;
   if (n.includes('leg')||n.includes('shin')||n.includes('calf')||n.includes('knee')) return 'shin'+side;
@@ -270,36 +495,1007 @@ function roleOf(name){
   if (n.includes('toe')) return 'toe'+side;
   return '';
 }
-// rotations are [x,y,z] degrees applied on top of the bind pose, per role.
-const PRESETS = {
-  'Bind / T-Pose': {},
-  'A-Pose': { upperArmL:[0,0,-12], upperArmR:[0,0,12] },
-  'Wave hello': { upperArmR:[-150,0,-20], foreArmR:[-25,0,0], handR:[0,0,25], upperArmL:[0,0,-8] },
-  'Walking': { upperArmL:[28,0,0], upperArmR:[-28,0,0], thighL:[-32,0,0], thighR:[26,0,0], shinL:[14,0,0], shinR:[8,0,0] },
-  'Running': { upperArmL:[-55,0,0], upperArmR:[48,0,0], foreArmL:[-70,0,0], foreArmR:[-80,0,0], thighL:[-70,0,0], thighR:[55,0,0], shinL:[75,0,0], shinR:[20,0,0] },
-  'Sitting': { thighL:[-88,0,0], thighR:[-88,0,0], shinL:[86,0,0], shinR:[86,0,0], spine:[-6,0,0] },
-  'Superhero': { upperArmL:[-15,0,-55], upperArmR:[-15,0,55], foreArmL:[-105,0,0], foreArmR:[-105,0,0], chest:[0,0,0], head:[-8,0,0] }
+
+// ---------- presets & WebView bridge ----------
+let poseCatalog = [];
+let activePoseId = '';
+let poseTween = null;
+
+function flushPoseTween(){
+  if (!poseTween) return;
+  poseTween.targets.forEach(({ bone, endPos, endQuat }) => {
+    bone.position.copy(endPos);
+    bone.quaternion.copy(endQuat);
+  });
+  poseTween = null;
+  syncSliders();
+}
+
+function setActivePoseId(id){
+  activePoseId = id || '';
+  document.querySelectorAll('#presets button').forEach(btn => {
+    btn.classList.toggle('sel', btn.dataset.poseId === activePoseId);
+  });
+}
+
+function renderPresetButtons(){
+  const presetsEl = document.getElementById('presets');
+  presetsEl.innerHTML = '';
+  if (!poseCatalog.length) {
+    presetsEl.innerHTML = '<em>No poses loaded.</em>';
+    return;
+  }
+  poseCatalog.forEach(pose => {
+    const b = document.createElement('button');
+    b.textContent = pose.name;
+    b.title = pose.description || pose.name;
+    b.dataset.poseId = pose.id;
+    b.className = 'secondary' + (pose.id === activePoseId ? ' sel' : '');
+    b.onclick = () => applyPoseObject(pose, true);
+    presetsEl.appendChild(b);
+  });
+}
+
+function applyPoseObject(pose, notifyNative = true){
+  if (!pose || typeof pose !== 'object') return;
+  if (action) { action.stop(); action = null; }
+  playing = false;
+
+  const boneMap = pose.bones || {};
+  const hipsOffset = Array.isArray(pose.hipsOffset) ? pose.hipsOffset : [0, 0, 0];
+  const targets = [];
+
+  bones.forEach(bone => {
+    const rest = restPose.get(bone);
+    if (!rest) return;
+    const role = roleOf(bone.name);
+    const startPos = bone.position.clone();
+    const startQuat = bone.quaternion.clone();
+    const endPos = rest.p.clone();
+    const endQuat = rest.q.clone();
+
+    if (role === 'hips') {
+      const hMul = slRatio(shapeState.bodyHeight, 0.72, 1.28);
+      const lMul = slRatio(shapeState.legLength, 0.80, 1.24);
+      endPos.x += Number(hipsOffset[0] || 0) * hMul;
+      endPos.y += Number(hipsOffset[1] || 0) * lMul * hMul;
+      endPos.z += Number(hipsOffset[2] || 0) * hMul;
+    }
+
+    const r = boneMap[role];
+    if (Array.isArray(r) && r.length >= 3) {
+      const e = new THREE.Euler(
+        THREE.MathUtils.degToRad(Number(r[0]) || 0),
+        THREE.MathUtils.degToRad(Number(r[1]) || 0),
+        THREE.MathUtils.degToRad(Number(r[2]) || 0),
+        'XYZ'
+      );
+      endQuat.premultiply(new THREE.Quaternion().setFromEuler(e));
+    }
+    targets.push({ bone, startPos, startQuat, endPos, endQuat });
+  });
+
+  poseTween = { elapsed: 0, duration: 0.18, targets };
+  setActivePoseId(pose.id || '');
+  setStatus('Applied pose: ' + (pose.name || pose.id || 'Custom'));
+  if (notifyNative && window.AvatarPoser?.onPoseApplied) {
+    window.AvatarPoser.onPoseApplied(pose.id || '', pose.name || pose.id || 'Custom');
+  }
+}
+
+function loadPoseCatalogPayload(payload){
+  try {
+    const parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
+    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.poses) ? parsed.poses : []);
+    poseCatalog = list;
+    renderPresetButtons();
+    return poseCatalog.length;
+  } catch (e) {
+    setStatus('Failed to parse poses JSON: ' + e.message);
+    return 0;
+  }
+}
+
+window.AvatarPoserApp = {
+  loadPosesFromNative(jsonOrObject){
+    return loadPoseCatalogPayload(jsonOrObject);
+  },
+  applyPoseById(poseId){
+    const pose = poseCatalog.find(p => p.id === poseId || p.name === poseId);
+    if (!pose) { setStatus('Pose not found: ' + poseId); return false; }
+    applyPoseObject(pose, true);
+    return true;
+  },
+  applyPoseData(poseOrJson){
+    const pose = typeof poseOrJson === 'string' ? JSON.parse(poseOrJson) : poseOrJson;
+    applyPoseObject(pose, true);
+    return true;
+  },
+  resetPose(){
+    resetToBindPose(true);
+    return true;
+  },
+  getAvailablePoses(){
+    return poseCatalog.map(p => ({ id: p.id, name: p.name, category: p.category || 'General' }));
+  }
 };
-const presetsEl = document.getElementById('presets');
-Object.keys(PRESETS).forEach(name => {
-  const b = document.createElement('button'); b.textContent = name; b.className='secondary';
-  b.onclick = () => {
-    document.getElementById('resetPose').click();
-    const p = PRESETS[name];
-    bones.forEach(bone => {
-      const r = p[roleOf(bone.name)]; if (!r) return;
-      const e = new THREE.Euler(THREE.MathUtils.degToRad(r[0]), THREE.MathUtils.degToRad(r[1]), THREE.MathUtils.degToRad(r[2]), 'XYZ');
-      bone.quaternion.premultiply(new THREE.Quaternion().setFromEuler(e));
+
+// ---------- Second Life Shape System (0-100 SL Scale) & Bento Skin Weighting ----------
+const slRatio = (v, minR, maxR) => minR + (THREE.MathUtils.clamp(v, 0, 100) / 100) * (maxR - minR);
+
+const DEFAULT_SHAPE = {
+  // Body
+  bodyHeight: 50, bodyThickness: 50, bodyFat: 18, hover: 50,
+  // Torso
+  shoulderWidth: 50, torsoMuscles: 42, torsoLength: 50,
+  chestSize: 45, chestLift: 50, neckThickness: 45, neckLength: 50,
+  belly: 18, loveHandles: 22, waist: 50, armLength: 50, handSize: 50,
+  // Legs
+  legLength: 50, hipWidth: 50, hipLength: 50,
+  buttSize: 45, saddleBags: 25, legMuscles: 45, footSize: 50,
+  // Head
+  headSize: 50, headStretch: 50, faceWidth: 50, jawWidth: 50, earSize: 50,
+  // Appearance & Bento extras
+  skinHex: '#e7b99d', suitMode: 'suit',
+  ears: false, tail: false, wings: false
+};
+const shapeState = { ...DEFAULT_SHAPE };
+let activeShapeCategory = 'all';
+let builtInSkinnedMesh = null;
+
+const BODY_TYPES = {
+  'SL Classic': {},
+  'Slim / Runway': {
+    bodyHeight:68, bodyThickness:28, bodyFat:6, shoulderWidth:36, torsoMuscles:26,
+    chestSize:32, waist:28, belly:8, loveHandles:8, legLength:72, hipWidth:38,
+    buttSize:34, saddleBags:8, legMuscles:32, armLength:66, neckLength:62, neckThickness:34
+  },
+  'Athletic': {
+    bodyHeight:62, bodyThickness:56, bodyFat:10, shoulderWidth:74, torsoMuscles:78,
+    chestSize:56, chestLift:62, waist:38, belly:10, loveHandles:10,
+    legLength:58, hipWidth:46, buttSize:52, saddleBags:10, legMuscles:78, armLength:56
+  },
+  'Hourglass': {
+    bodyHeight:48, bodyThickness:52, bodyFat:26, shoulderWidth:42, torsoMuscles:34,
+    chestSize:78, chestLift:58, waist:22, belly:14, loveHandles:20,
+    hipWidth:78, buttSize:76, saddleBags:36, legMuscles:48, jawWidth:38
+  },
+  'Pear': {
+    bodyHeight:46, bodyThickness:54, bodyFat:32, shoulderWidth:34, torsoMuscles:28,
+    chestSize:38, waist:42, belly:24, loveHandles:44,
+    hipWidth:84, hipLength:60, buttSize:82, saddleBags:66, legMuscles:46
+  },
+  'Bodybuilder': {
+    bodyHeight:70, bodyThickness:78, bodyFat:12, shoulderWidth:92, torsoMuscles:96,
+    chestSize:76, chestLift:68, waist:54, belly:16, loveHandles:18, neckThickness:78,
+    armLength:58, handSize:66, legMuscles:94, hipWidth:54, buttSize:58, headSize:42
+  },
+  'Plus / Heavy': {
+    bodyHeight:50, bodyThickness:86, bodyFat:82, shoulderWidth:64, torsoMuscles:44,
+    chestSize:78, chestLift:38, waist:84, belly:82, loveHandles:86, neckThickness:74,
+    hipWidth:82, buttSize:80, saddleBags:82, legMuscles:52, faceWidth:72, jawWidth:68
+  },
+  'Petite': {
+    bodyHeight:18, bodyThickness:38, bodyFat:16, shoulderWidth:34, torsoLength:38,
+    chestSize:40, waist:36, legLength:32, hipWidth:44, headSize:68, handSize:36, footSize:36
+  },
+  'Tall / Amazon': {
+    bodyHeight:90, bodyThickness:54, bodyFat:14, shoulderWidth:66, torsoMuscles:64,
+    chestSize:58, waist:42, legLength:84, armLength:76, hipWidth:56, legMuscles:68, headSize:38
+  },
+  'Anime / Stylized': {
+    bodyHeight:44, bodyThickness:34, bodyFat:8, shoulderWidth:38, chestSize:48,
+    waist:24, legLength:68, hipWidth:48, headSize:74, headStretch:46, faceWidth:58, jawWidth:24
+  },
+  'Chibi': {
+    bodyHeight:6, bodyThickness:64, bodyFat:28, shoulderWidth:48, torsoLength:30,
+    waist:66, legLength:18, armLength:26, headSize:96, faceWidth:72, handSize:66, footSize:68
+  },
+  'Bento Fantasy': {
+    bodyHeight:56, bodyThickness:44, bodyFat:14, shoulderWidth:46, chestSize:52,
+    waist:34, legLength:64, hipWidth:56, buttSize:54, headSize:54, jawWidth:36,
+    earSize:82, ears:true, tail:true, wings:true
+  }
+};
+
+// [key, label, category]
+const SHAPE_SLIDERS = [
+  ['bodyHeight',    'Body Height',     'body'],
+  ['bodyThickness', 'Body Thickness',  'body'],
+  ['bodyFat',       'Body Fat',        'body'],
+  ['hover',         'Hover (Z)',       'body'],
+
+  ['shoulderWidth', 'Shoulder Width',  'torso'],
+  ['torsoMuscles',  'Torso Muscles',   'torso'],
+  ['torsoLength',   'Torso Length',    'torso'],
+  ['chestSize',     'Breast / Chest',  'torso'],
+  ['chestLift',     'Chest Lift',      'torso'],
+  ['waist',         'Waist Width',     'torso'],
+  ['belly',         'Belly',           'torso'],
+  ['loveHandles',   'Love Handles',    'torso'],
+  ['neckThickness', 'Neck Thickness',  'torso'],
+  ['neckLength',    'Neck Length',     'torso'],
+  ['armLength',     'Arm Length',      'torso'],
+  ['handSize',      'Hand Size',       'torso'],
+
+  ['legLength',     'Leg Length',      'legs'],
+  ['hipWidth',      'Hip Width',       'legs'],
+  ['hipLength',     'Hip Length',      'legs'],
+  ['buttSize',      'Butt Size',       'legs'],
+  ['saddleBags',    'Saddle Bags',     'legs'],
+  ['legMuscles',    'Leg Muscles',     'legs'],
+  ['footSize',      'Foot Size',       'legs'],
+
+  ['headSize',      'Head Size',       'head'],
+  ['headStretch',   'Head Stretch',    'head'],
+  ['faceWidth',     'Face Width',      'head'],
+  ['jawWidth',      'Jaw Width',       'head'],
+  ['earSize',       'Ear Size',        'head']
+];
+
+const SKIN_TONES = [
+  ['Porcelain', '#f5d6c6'],
+  ['Warm Peach', '#e7b99d'],
+  ['Golden Tan', '#c9916b'],
+  ['Olive', '#b4845c'],
+  ['Brown', '#8a5b3e'],
+  ['Deep', '#563726'],
+  ['Studio Blue', '#7fa8d0']
+];
+
+function renderShapeSliders(){
+  const slEl = document.getElementById('shapeSliders');
+  slEl.innerHTML = '';
+  SHAPE_SLIDERS
+    .filter(([, , cat]) => activeShapeCategory === 'all' || cat === activeShapeCategory)
+    .forEach(([key, label]) => {
+      const row = document.createElement('div');
+      row.className = 'sliderRow';
+      row.innerHTML = `<span>${label}</span><input type="range" id="sh_${key}" min="0" max="100" step="1" value="${shapeState[key]}"><span id="shv_${key}">${Math.round(shapeState[key])}</span>`;
+      row.querySelector('input').addEventListener('input', ev => {
+        shapeState[key] = parseFloat(ev.target.value);
+        document.getElementById('shv_' + key).textContent = Math.round(shapeState[key]);
+        document.querySelectorAll('#bodyTypes button').forEach(x => x.classList.remove('sel'));
+        rebuildBentoAvatarPreservePose();
+      });
+      slEl.appendChild(row);
     });
-    syncSliders(); setStatus('Applied preset: ' + name);
+}
+
+function setupShapeUi(){
+  const btEl = document.getElementById('bodyTypes');
+  Object.keys(BODY_TYPES).forEach(name => {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.className = 'secondary chipbtn' + (name === 'SL Classic' ? ' sel' : '');
+    b.onclick = () => {
+      document.querySelectorAll('#bodyTypes button').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      const preset = BODY_TYPES[name];
+      Object.assign(shapeState, {
+        ...DEFAULT_SHAPE,
+        skinHex: shapeState.skinHex,
+        suitMode: shapeState.suitMode,
+        ...preset
+      });
+      syncShapeUiControls();
+      rebuildBentoAvatarPreservePose();
+      setStatus('SL Shape preset: ' + name);
+    };
+    btEl.appendChild(b);
+  });
+
+  document.querySelectorAll('#shapeCatRow button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#shapeCatRow button').forEach(b => b.classList.remove('sel'));
+      btn.classList.add('sel');
+      activeShapeCategory = btn.dataset.cat;
+      renderShapeSliders();
+    };
+  });
+  renderShapeSliders();
+
+  document.getElementById('resetShape').onclick = () => {
+    Object.assign(shapeState, { ...DEFAULT_SHAPE, suitMode: shapeState.suitMode, skinHex: shapeState.skinHex });
+    syncShapeUiControls();
+    document.querySelectorAll('#bodyTypes button').forEach(x => x.classList.toggle('sel', x.textContent === 'SL Classic'));
+    rebuildBentoAvatarPreservePose();
+    setStatus('SL Shape reset to Classic baseline (50).');
   };
-  presetsEl.appendChild(b);
-});
+
+  const swEl = document.getElementById('skinSwatches');
+  SKIN_TONES.forEach(([label, hex]) => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch' + (hex === shapeState.skinHex ? ' sel' : '');
+    btn.title = label;
+    btn.style.background = hex;
+    btn.onclick = () => {
+      shapeState.skinHex = hex;
+      document.querySelectorAll('#skinSwatches .swatch').forEach(s => s.classList.remove('sel'));
+      btn.classList.add('sel');
+      if (shapeState.suitMode === 'weights') setSurfaceMode('skin');
+      else rebuildBentoAvatarPreservePose();
+    };
+    swEl.appendChild(btn);
+  });
+
+  const setSurfaceMode = (mode) => {
+    shapeState.suitMode = mode;
+    document.getElementById('surfSuit').classList.toggle('sel', mode === 'suit');
+    document.getElementById('surfSkin').classList.toggle('sel', mode === 'skin');
+    document.getElementById('surfWeights').classList.toggle('sel', mode === 'weights');
+    if (mode === 'weights') {
+      if (!selected && bones.length) selectBone(bones[0]);
+      applyWeightPaintColors();
+      setStatus('SL Weight Paint: showing 4-bone vertex weights for ' + (selected?.name || 'selected bone'));
+    } else {
+      rebuildBentoAvatarPreservePose();
+    }
+  };
+  document.getElementById('surfSuit').onclick = () => setSurfaceMode('suit');
+  document.getElementById('surfSkin').onclick = () => setSurfaceMode('skin');
+  document.getElementById('surfWeights').onclick = () => setSurfaceMode('weights');
+
+  const bindExtraToggle = (id, key, label) => {
+    const el = document.getElementById(id);
+    el.onclick = () => {
+      shapeState[key] = !shapeState[key];
+      el.classList.toggle('sel', shapeState[key]);
+      rebuildBentoAvatarPreservePose();
+      setStatus(label + (shapeState[key] ? ' enabled.' : ' hidden.'));
+    };
+  };
+  bindExtraToggle('toggleEars', 'ears', 'Bento Pointed Ears');
+  bindExtraToggle('toggleTail', 'tail', 'Bento Tail');
+  bindExtraToggle('toggleWings', 'wings', 'Bento Wings');
+}
+
+function syncShapeUiControls(){
+  SHAPE_SLIDERS.forEach(([key]) => {
+    const inp = document.getElementById('sh_' + key);
+    const val = document.getElementById('shv_' + key);
+    if (inp) inp.value = shapeState[key];
+    if (val) val.textContent = Math.round(shapeState[key]);
+  });
+  document.getElementById('toggleEars').classList.toggle('sel', shapeState.ears);
+  document.getElementById('toggleTail').classList.toggle('sel', shapeState.tail);
+  document.getElementById('toggleWings').classList.toggle('sel', shapeState.wings);
+  document.getElementById('surfSuit').classList.toggle('sel', shapeState.suitMode === 'suit');
+  document.getElementById('surfSkin').classList.toggle('sel', shapeState.suitMode === 'skin');
+  document.getElementById('surfWeights').classList.toggle('sel', shapeState.suitMode === 'weights');
+  document.querySelectorAll('#skinSwatches .swatch').forEach(s => {
+    s.classList.toggle('sel', s.title && SKIN_TONES.some(([l, h]) => l === s.title && h === shapeState.skinHex));
+  });
+}
+
+// Heatmap coloring (Blue=0 -> Cyan -> Green -> Yellow -> Red=1) for SL Skin Weight inspection
+function applyWeightPaintColors(){
+  if (!builtInSkinnedMesh || !selected) return;
+  const geo = builtInSkinnedMesh.geometry;
+  const targetIdx = builtInSkinnedMesh.skeleton.bones.indexOf(selected);
+  const idxAttr = geo.attributes.skinIndex;
+  const wtAttr = geo.attributes.skinWeight;
+  const colAttr = geo.attributes.color;
+  if (!idxAttr || !wtAttr || !colAttr) return;
+
+  for (let i = 0; i < colAttr.count; i++) {
+    let w = 0;
+    if (targetIdx >= 0) {
+      if (idxAttr.getX(i) === targetIdx) w += wtAttr.getX(i);
+      if (idxAttr.getY(i) === targetIdx) w += wtAttr.getY(i);
+      if (idxAttr.getZ(i) === targetIdx) w += wtAttr.getZ(i);
+      if (idxAttr.getW(i) === targetIdx) w += wtAttr.getW(i);
+    }
+    w = THREE.MathUtils.clamp(w, 0, 1);
+    let r = 0.08, g = 0.14, b = 0.45;
+    if (w > 0.001) {
+      if (w < 0.25) { const t = w / 0.25; r = 0.08; g = 0.14 + t*0.76; b = 0.45 + t*0.45; }
+      else if (w < 0.5) { const t = (w - 0.25) / 0.25; r = 0.08; g = 0.90; b = 0.90*(1 - t); }
+      else if (w < 0.75) { const t = (w - 0.5) / 0.25; r = t*0.95; g = 0.90; b = 0.05; }
+      else { const t = (w - 0.75) / 0.25; r = 0.95; g = 0.90*(1 - t*0.82); b = 0.05; }
+    }
+    colAttr.setXYZ(i, r, g, b);
+  }
+  colAttr.needsUpdate = true;
+}
+
+// ---------- Procedural SkinnedMesh Bento Avatar (SL 4-Bone Skin Weighting) ----------
+class SkinnedGeoBuilder {
+  constructor(){
+    this.pos = [];
+    this.col = [];
+    this.idx = [];
+    this.wts = [];
+    this.faces = [];
+  }
+  addVert(x, y, z, color, weights){
+    const vi = this.pos.length / 3;
+    this.pos.push(x, y, z);
+    this.col.push(color.r, color.g, color.b);
+    let w0=0,w1=0,w2=0,w3=0, i0=0,i1=0,i2=0,i3=0;
+    const sum = weights.reduce((a, w) => a + w[1], 0) || 1;
+    if (weights[0]) { i0 = weights[0][0]; w0 = weights[0][1] / sum; }
+    if (weights[1]) { i1 = weights[1][0]; w1 = weights[1][1] / sum; }
+    if (weights[2]) { i2 = weights[2][0]; w2 = weights[2][1] / sum; }
+    if (weights[3]) { i3 = weights[3][0]; w3 = weights[3][1] / sum; }
+    this.idx.push(i0, i1, i2, i3);
+    this.wts.push(w0, w1, w2, w3);
+    return vi;
+  }
+  addTri(a, b, c){
+    this.faces.push(a, b, c);
+  }
+  // Directional anatomical ring: supports independent +front, -back, +-side lobes
+  addTube(rings, segs = 12, capStart = true, capEnd = true){
+    const ringVerts = [];
+    rings.forEach(r => {
+      const rv = [];
+      const f = r.front || 0, bk = r.back || 0, sd = r.side || 0;
+      for (let i = 0; i < segs; i++) {
+        const ang = (i / segs) * Math.PI * 2;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        let du = r.ru * ca;
+        let dv = r.rv * sa;
+        if (f && sa > 0) dv += f * sa * sa;
+        if (bk && sa < 0) dv -= bk * sa * sa;
+        if (sd) du += sd * Math.sign(ca) * ca * ca;
+        // Subtle pectoral twin-lobe contour when pecs option is set
+        if (r.pecs && sa > 0.25) {
+          dv += r.pecs * sa * (0.45 + 0.55 * Math.sin(Math.min(Math.PI, Math.abs(ca) * Math.PI)));
+        }
+        const px = r.center[0] + r.u[0]*du + r.v[0]*dv;
+        const py = r.center[1] + r.u[1]*du + r.v[1]*dv;
+        const pz = r.center[2] + r.u[2]*du + r.v[2]*dv;
+        rv.push(this.addVert(px, py, pz, r.color, r.weights));
+      }
+      ringVerts.push(rv);
+    });
+
+    const vAt = (vi) => new THREE.Vector3(this.pos[vi*3], this.pos[vi*3+1], this.pos[vi*3+2]);
+    const addQuadOutward = (a0, b0, b1, a1, midCenter) => {
+      const pa0 = vAt(a0), pb0 = vAt(b0), pb1 = vAt(b1), pa1 = vAt(a1);
+      const quadCenter = pa0.clone().add(pb0).add(pb1).add(pa1).multiplyScalar(0.25);
+      const n = pb0.clone().sub(pa0).cross(pa1.clone().sub(pa0));
+      if (n.dot(quadCenter.sub(midCenter)) >= 0) {
+        this.addTri(a0, b0, b1);
+        this.addTri(a0, b1, a1);
+      } else {
+        this.addTri(a0, a1, b1);
+        this.addTri(a0, b1, b0);
+      }
+    };
+
+    for (let r = 0; r < ringVerts.length - 1; r++) {
+      const r0 = ringVerts[r], r1 = ringVerts[r + 1];
+      const mid = new THREE.Vector3(
+        (rings[r].center[0] + rings[r+1].center[0]) * 0.5,
+        (rings[r].center[1] + rings[r+1].center[1]) * 0.5,
+        (rings[r].center[2] + rings[r+1].center[2]) * 0.5
+      );
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        addQuadOutward(r0[i], r0[ni], r1[ni], r1[i], mid);
+      }
+    }
+
+    if (capStart && rings.length > 1) {
+      const r0 = rings[0], rv = ringVerts[0];
+      const cIdx = this.addVert(r0.center[0], r0.center[1], r0.center[2], r0.color, r0.weights);
+      const nextC = new THREE.Vector3(...rings[1].center);
+      const outDir = new THREE.Vector3(...r0.center).sub(nextC);
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        const n = vAt(rv[i]).sub(vAt(cIdx)).cross(vAt(rv[ni]).sub(vAt(cIdx)));
+        if (n.dot(outDir) >= 0) this.addTri(cIdx, rv[i], rv[ni]);
+        else this.addTri(cIdx, rv[ni], rv[i]);
+      }
+    }
+    if (capEnd && rings.length > 1) {
+      const last = rings.length - 1;
+      const r1 = rings[last], rv = ringVerts[last];
+      const cIdx = this.addVert(r1.center[0], r1.center[1], r1.center[2], r1.color, r1.weights);
+      const prevC = new THREE.Vector3(...rings[last - 1].center);
+      const outDir = new THREE.Vector3(...r1.center).sub(prevC);
+      for (let i = 0; i < segs; i++) {
+        const ni = (i + 1) % segs;
+        const n = vAt(rv[i]).sub(vAt(cIdx)).cross(vAt(rv[ni]).sub(vAt(cIdx)));
+        if (n.dot(outDir) >= 0) this.addTri(cIdx, rv[i], rv[ni]);
+        else this.addTri(cIdx, rv[ni], rv[i]);
+      }
+    }
+  }
+  addBox(cx, cy, cz, sx, sy, sz, color, weights){
+    const hx = sx*0.5, hy = sy*0.5, hz = sz*0.5;
+    const corners = [
+      [cx-hx, cy-hy, cz+hz], [cx+hx, cy-hy, cz+hz], [cx+hx, cy+hy, cz+hz], [cx-hx, cy+hy, cz+hz],
+      [cx-hx, cy-hy, cz-hz], [cx+hx, cy-hy, cz-hz], [cx+hx, cy+hy, cz-hz], [cx-hx, cy+hy, cz-hz]
+    ].map(p => this.addVert(p[0], p[1], p[2], color, weights));
+    const tris = [
+      [0,1,2],[0,2,3], [5,4,7],[5,7,6],
+      [4,0,3],[4,3,7], [1,5,6],[1,6,2],
+      [3,2,6],[3,6,7], [4,5,1],[4,1,0]
+    ];
+    tris.forEach(t => this.addTri(corners[t[0]], corners[t[1]], corners[t[2]]));
+  }
+  toGeometry(){
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(this.idx, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.wts, 4));
+    geo.setIndex(this.faces);
+    geo.computeVertexNormals();
+    return geo;
+  }
+}
+
+function buildDemo(preservePose = false){
+  const savedQuats = new Map();
+  let savedHipsOffset = null;
+  if (preservePose && bones.length) {
+    bones.forEach(b => savedQuats.set(b.name, b.quaternion.clone()));
+    const pelvis = bones.find(b => b.name === 'mPelvis');
+    const restP = pelvis ? restPose.get(pelvis) : null;
+    if (pelvis && restP) savedHipsOffset = pelvis.position.clone().sub(restP.p);
+  }
+  const prevSelectedName = selected?.name || '';
+
+  if (root) scene.remove(root);
+  isBuiltInAvatar = true;
+
+  const S = shapeState;
+  const h = slRatio(S.bodyHeight, 0.72, 1.28);
+  const thick = slRatio(S.bodyThickness, 0.74, 1.38);
+  const fat = S.bodyFat / 100;
+  const hoverOffset = slRatio(S.hover, -0.15, 0.15);
+
+  const shoulderW = slRatio(S.shoulderWidth, 0.78, 1.32);
+  const torsoMus = S.torsoMuscles / 100;
+  const torsoLen = slRatio(S.torsoLength, 0.80, 1.22);
+  const chestSz = S.chestSize / 100;
+  const chestLift = slRatio(S.chestLift, -0.025, 0.030);
+  const waistW = slRatio(S.waist, 0.68, 1.34);
+  const bellyAmt = S.belly / 100;
+  const loveAmt = S.loveHandles / 100;
+  const neckThick = slRatio(S.neckThickness, 0.74, 1.38);
+  const neckL = slRatio(S.neckLength, 0.72, 1.32);
+  const armLenScale = slRatio(S.armLength, 0.80, 1.24);
+  const handS = slRatio(S.handSize, 0.74, 1.36) * (0.9 + 0.1 * h);
+
+  const legLenScale = slRatio(S.legLength, 0.80, 1.24);
+  const hipW = slRatio(S.hipWidth, 0.76, 1.34);
+  const hipL = slRatio(S.hipLength, 0.78, 1.24);
+  const buttAmt = S.buttSize / 100;
+  const saddleAmt = S.saddleBags / 100;
+  const legMus = S.legMuscles / 100;
+  const footS = slRatio(S.footSize, 0.74, 1.36) * (0.9 + 0.1 * h);
+
+  const headS = slRatio(S.headSize, 0.78, 1.38) * (0.9 + 0.1 * h);
+  const headStr = slRatio(S.headStretch, 0.82, 1.22);
+  const faceW = slRatio(S.faceWidth, 0.82, 1.24);
+  const jawW = slRatio(S.jawWidth, 0.72, 1.30);
+  const earS = slRatio(S.earSize, 0.72, 1.45);
+
+  const skinC = new THREE.Color(S.skinHex);
+  const suitTopC = S.suitMode === 'suit' ? new THREE.Color(0x3a5878) : skinC;
+  const suitBottomC = S.suitMode === 'suit' ? new THREE.Color(0x273647) : skinC;
+  const shoeC = S.suitMode === 'suit' ? new THREE.Color(0x1b222c) : skinC.clone().multiplyScalar(0.88);
+  const visorC = new THREE.Color(0xd0e8ff);
+
+  // Proportional bone lengths
+  const legScaleY = h * legLenScale;
+  const torsoScaleY = h * torsoLen * (0.95 + (1 - legLenScale) * 0.22);
+  const thighLen = 0.42 * legScaleY;
+  const shinLen = 0.41 * legScaleY;
+  const ankleDrop = 0.08 * h;
+  const pelvisY = thighLen + shinLen + ankleDrop + 0.03 * h + hoverOffset;
+
+  const torsoSeg1 = 0.14 * torsoScaleY * hipL;
+  const torsoSeg2 = 0.21 * torsoScaleY;
+  const chestH = 0.22 * torsoScaleY;
+  const neckLen = 0.085 * h * neckL;
+
+  const shoulderHalf = 0.185 * shoulderW * (0.88 + 0.12 * thick);
+  const collarX = shoulderHalf * 0.42;
+  const shoulderOffX = shoulderHalf * 0.58;
+  const upperArmLen = 0.25 * h * armLenScale;
+  const foreArmLen = 0.23 * h * armLenScale;
+  const hipSpread = 0.095 * hipW * (0.92 + 0.08 * thick);
+
+  const skeletonBones = [];
+  const makeBone = (name, parent, x, y, z) => {
+    const b = new THREE.Bone();
+    b.name = name;
+    b.position.set(x, y, z);
+    if (parent) parent.add(b);
+    b.updateMatrixWorld(true);
+    const bi = skeletonBones.length;
+    skeletonBones.push(b);
+    return { b, bi };
+  };
+
+  // --- Second Life Bento Skeleton ---
+  const pelvis = makeBone('mPelvis', null, 0, pelvisY, 0);
+  const torso = makeBone('mTorso', pelvis.b, 0, torsoSeg1, 0);
+  const chest = makeBone('mChest', torso.b, 0, torsoSeg2, 0);
+  const neck = makeBone('mNeck', chest.b, 0, chestH, 0);
+  const head = makeBone('mHead', neck.b, 0, neckLen, 0);
+  const jaw = makeBone('mJaw', head.b, 0, 0.04 * headS * headStr, 0.03 * headS);
+  const earL = makeBone('mEarLeft', head.b, 0.092 * headS * faceW, 0.105 * headS * headStr, -0.01 * headS);
+  const earR = makeBone('mEarRight', head.b, -0.092 * headS * faceW, 0.105 * headS * headStr, -0.01 * headS);
+
+  const buildArmBones = (side) => {
+    const s = side === 'L' ? 1 : -1;
+    const sName = side === 'L' ? 'Left' : 'Right';
+    const collar = makeBone(`mCollar${sName}`, chest.b, s * collarX, chestH * 0.86, 0);
+    const shoulder = makeBone(`mShoulder${sName}`, collar.b, s * shoulderOffX, 0, 0);
+    const elbow = makeBone(`mElbow${sName}`, shoulder.b, s * upperArmLen, 0, 0);
+    const wrist = makeBone(`mWrist${sName}`, elbow.b, s * foreArmLen, 0, 0);
+
+    const fingerSpecs = [
+      ['Thumb',  0.024, -0.010,  0.032, [0.028, 0.024, 0.020]],
+      ['Index',  0.082,  0.002,  0.025, [0.034, 0.025, 0.019]],
+      ['Middle', 0.085,  0.003,  0.008, [0.038, 0.028, 0.020]],
+      ['Ring',   0.082,  0.002, -0.009, [0.035, 0.026, 0.019]],
+      ['Pinky',  0.076,  0.000, -0.025, [0.028, 0.020, 0.016]]
+    ];
+    const fingers = {};
+    fingerSpecs.forEach(([fName, ox, oy, oz, segLens]) => {
+      const f1 = makeBone(`mHand${fName}1${sName}`, wrist.b, s * ox * handS, oy * handS, oz * handS);
+      if (fName === 'Thumb') f1.b.rotation.y = s * -0.45;
+      const f2 = makeBone(`mHand${fName}2${sName}`, f1.b, s * segLens[0] * handS, 0, 0);
+      const f3 = makeBone(`mHand${fName}3${sName}`, f2.b, s * segLens[1] * handS, 0, 0);
+      fingers[fName] = { f1, f2, f3, tipLen: segLens[2] * handS, segLens };
+    });
+    return { collar, shoulder, elbow, wrist, fingers };
+  };
+  const armL = buildArmBones('L');
+  const armR = buildArmBones('R');
+
+  const buildLegBones = (side) => {
+    const s = side === 'L' ? 1 : -1;
+    const sName = side === 'L' ? 'Left' : 'Right';
+    const hip = makeBone(`mHip${sName}`, pelvis.b, s * hipSpread, -0.04 * h, 0);
+    const knee = makeBone(`mKnee${sName}`, hip.b, 0, -thighLen, 0);
+    const ankle = makeBone(`mAnkle${sName}`, knee.b, 0, -shinLen, 0);
+    const foot = makeBone(`mFoot${sName}`, ankle.b, 0, -ankleDrop * 0.72, 0.045 * footS);
+    const toe = makeBone(`mToe${sName}`, foot.b, 0, -ankleDrop * 0.25, 0.095 * footS);
+    return { hip, knee, ankle, foot, toe };
+  };
+  const legL = buildLegBones('L');
+  const legR = buildLegBones('R');
+
+  let tailBones = null;
+  if (S.tail) {
+    const t1 = makeBone('mTail1', pelvis.b, 0, 0.03 * h, -0.10 * thick);
+    const t2 = makeBone('mTail2', t1.b, 0, -0.02 * h, -0.17 * h);
+    const t3 = makeBone('mTail3', t2.b, 0, 0.01 * h, -0.17 * h);
+    const t4 = makeBone('mTail4', t3.b, 0, 0.04 * h, -0.16 * h);
+    tailBones = [t1, t2, t3, t4];
+  }
+
+  let wingBonesL = null, wingBonesR = null;
+  if (S.wings) {
+    const mkWing = (side) => {
+      const s = side === 'L' ? 1 : -1;
+      const sName = side === 'L' ? 'Left' : 'Right';
+      const w1 = makeBone(`mWing1${sName}`, chest.b, s * 0.07 * shoulderW, chestH * 0.65, -0.09 * thick);
+      const w2 = makeBone(`mWing2${sName}`, w1.b, s * 0.22 * h, 0.14 * h, -0.08 * h);
+      const w3 = makeBone(`mWing3${sName}`, w2.b, s * 0.26 * h, -0.06 * h, -0.04 * h);
+      return [w1, w2, w3];
+    };
+    wingBonesL = mkWing('L');
+    wingBonesR = mkWing('R');
+  }
+
+  pelvis.b.updateMatrixWorld(true);
+  const wp = (boneObj) => {
+    const v = new THREE.Vector3();
+    boneObj.b.getWorldPosition(v);
+    return [v.x, v.y, v.z];
+  };
+
+  // --- Build Smooth SL 4-Bone Weighted Skinned Mesh ---
+  const gb = new SkinnedGeoBuilder();
+  const U_XZ = [1,0,0], V_XZ = [0,0,1];
+  const U_YZ = [0,1,0], V_YZ = [0,0,1];
+  const U_XY = [1,0,0], V_XY = [0,1,0];
+
+  const pPos = wp(pelvis), tPos = wp(torso), cPos = wp(chest), nPos = wp(neck), hPos = wp(head);
+  const mBase = 0.86 + 0.24 * thick + 0.14 * fat;
+  const hipRx = 0.140 * hipW * (0.90 + 0.18 * thick + 0.12 * fat);
+  const hipRz = 0.096 * (0.85 + 0.22 * thick + 0.14 * fat);
+  const buttDepth = (0.025 + 0.068 * buttAmt + 0.024 * fat) * thick;
+  const loveW = (0.008 + 0.036 * loveAmt + 0.020 * fat) * thick;
+  const bellyDepth = (0.008 + 0.068 * bellyAmt + 0.032 * fat) * thick;
+
+  const waistRx = 0.106 * waistW * (0.88 + 0.20 * thick + 0.16 * fat);
+  const waistRz = 0.080 * waistW * (0.88 + 0.18 * thick + 0.16 * fat);
+  const chestRx = 0.142 * shoulderW * (0.84 + 0.18 * thick + 0.14 * torsoMus);
+  const chestRz = 0.095 * (0.86 + 0.18 * thick + 0.12 * torsoMus);
+  const pecDepth = (0.015 + 0.068 * chestSz + 0.022 * torsoMus) * thick;
+  const neckR = 0.048 * neckThick * (0.85 + 0.15 * headS);
+
+  // Continuous SL Torso + Pelvis + Neck + Head with 4-bone smooth blending
+  gb.addTube([
+    { center:[0, pPos[1]-0.055*h*hipL, 0], u:U_XZ, v:V_XZ, ru:hipRx*0.72, rv:hipRz*0.72, back:buttDepth*0.4, color:suitBottomC, weights:[[pelvis.bi, 0.72],[legL.hip.bi, 0.14],[legR.hip.bi, 0.14]] },
+    { center:[0, pPos[1]+0.01*h*hipL, 0], u:U_XZ, v:V_XZ, ru:hipRx, rv:hipRz, back:buttDepth, front:bellyDepth*0.35, color:suitBottomC, weights:[[pelvis.bi, 0.85],[torso.bi, 0.15]] },
+    { center:[0, pPos[1]+torsoSeg1*0.58, 0], u:U_XZ, v:V_XZ, ru:hipRx*0.92, rv:hipRz*0.94, side:loveW, front:bellyDepth*0.85, back:buttDepth*0.35, color:suitBottomC, weights:[[pelvis.bi, 0.55],[torso.bi, 0.45]] },
+    { center:[0, tPos[1], 0], u:U_XZ, v:V_XZ, ru:waistRx, rv:waistRz, side:loveW*0.55, front:bellyDepth, color:suitTopC, weights:[[pelvis.bi, 0.25],[torso.bi, 0.65],[chest.bi, 0.10]] },
+    { center:[0, (tPos[1]+cPos[1])*0.55, 0], u:U_XZ, v:V_XZ, ru:(waistRx+chestRx)*0.52, rv:(waistRz+chestRz)*0.52, front:bellyDepth*0.45, color:suitTopC, weights:[[torso.bi, 0.50],[chest.bi, 0.50]] },
+    { center:[0, cPos[1]+0.08*torsoScaleY + chestLift, 0], u:U_XZ, v:V_XZ, ru:chestRx, rv:chestRz, pecs:pecDepth, back:0.018*torsoMus, color:suitTopC, weights:[[torso.bi, 0.15],[chest.bi, 0.75],[armL.collar.bi, 0.05],[armR.collar.bi, 0.05]] },
+    { center:[0, cPos[1]+chestH*0.86, 0], u:U_XZ, v:V_XZ, ru:chestRx*0.88, rv:chestRz*0.84, front:pecDepth*0.25, color:suitTopC, weights:[[chest.bi, 0.68],[neck.bi, 0.16],[armL.collar.bi, 0.08],[armR.collar.bi, 0.08]] },
+    { center:[0, nPos[1], 0], u:U_XZ, v:V_XZ, ru:neckR, rv:neckR, color:skinC, weights:[[chest.bi, 0.35],[neck.bi, 0.65]] },
+    { center:[0, hPos[1], 0], u:U_XZ, v:V_XZ, ru:neckR*0.92, rv:neckR*0.92, color:skinC, weights:[[neck.bi, 0.35],[head.bi, 0.65]] },
+    { center:[0, hPos[1]+0.048*headS*headStr, 0.012*headS], u:U_XZ, v:V_XZ, ru:0.076*headS*jawW, rv:0.092*headS, color:skinC, weights:[[head.bi, 0.76],[jaw.bi, 0.24]] },
+    { center:[0, hPos[1]+0.118*headS*headStr, 0.005*headS], u:U_XZ, v:V_XZ, ru:0.092*headS*faceW, rv:0.104*headS, color:skinC, weights:[[head.bi, 0.94],[jaw.bi, 0.06]] },
+    { center:[0, hPos[1]+0.190*headS*headStr, 0], u:U_XZ, v:V_XZ, ru:0.068*headS*faceW, rv:0.074*headS, color:skinC, weights:[[head.bi, 1]] },
+    { center:[0, hPos[1]+0.222*headS*headStr, 0], u:U_XZ, v:V_XZ, ru:0.022*headS*faceW, rv:0.024*headS, color:skinC, weights:[[head.bi, 1]] }
+  ], 18, true, true);
+
+  gb.addBox(0, hPos[1] + 0.122*headS*headStr, 0.092*headS, 0.108*headS*faceW, 0.030*headS, 0.030*headS, visorC, [[head.bi, 1]]);
+
+  const addEar = (earObj, side) => {
+    const s = side === 'L' ? 1 : -1;
+    const ep = wp(earObj);
+    const len = (S.ears ? 0.115 : 0.024) * headS * earS;
+    const tipY = (S.ears ? 0.04 : 0) * headS * earS;
+    gb.addTube([
+      { center:[ep[0], ep[1], ep[2]], u:U_YZ, v:V_YZ, ru:0.016*headS*earS, rv:0.020*headS*earS, color:skinC, weights:[[head.bi, 0.45],[earObj.bi, 0.55]] },
+      { center:[ep[0] + s*len*0.5, ep[1] + tipY*0.4, ep[2] - len*0.15], u:U_YZ, v:V_YZ, ru:0.013*headS*earS, rv:0.015*headS*earS, color:skinC, weights:[[earObj.bi, 1]] },
+      { center:[ep[0] + s*len, ep[1] + tipY, ep[2] - len*0.3], u:U_YZ, v:V_YZ, ru:0.004*headS*earS, rv:0.004*headS*earS, color:skinC, weights:[[earObj.bi, 1]] }
+    ], 8, true, true);
+  };
+  addEar(earL, 'L');
+  addEar(earR, 'R');
+
+  // Skinned Arms + Bento Hands (SL 3-to-4-bone smooth joint weighting)
+  const buildArmMesh = (arm, side) => {
+    const s = side === 'L' ? 1 : -1;
+    const cP = wp(arm.collar), sP = wp(arm.shoulder), eP = wp(arm.elbow), wP = wp(arm.wrist);
+    const rSh = 0.050 * mBase * (0.90 + 0.24 * torsoMus);
+    const rBi = 0.046 * mBase * (0.88 + 0.28 * torsoMus);
+    const rEl = 0.039 * mBase;
+    const rFo = 0.041 * mBase * (0.92 + 0.16 * torsoMus);
+    const rWr = 0.031 * mBase * (0.72 + 0.28 * handS);
+
+    gb.addTube([
+      { center:[cP[0], cP[1], 0], u:U_YZ, v:V_YZ, ru:rSh*1.06, rv:rSh*1.06, color:suitTopC, weights:[[chest.bi, 0.40],[arm.collar.bi, 0.50],[arm.shoulder.bi, 0.10]] },
+      { center:[sP[0], sP[1], 0], u:U_YZ, v:V_YZ, ru:rSh*1.04, rv:rSh, color:suitTopC, weights:[[arm.collar.bi, 0.30],[arm.shoulder.bi, 0.70]] },
+      { center:[(sP[0]+eP[0])*0.5, sP[1], 0], u:U_YZ, v:V_YZ, ru:rBi, rv:rBi, color:skinC, weights:[[arm.shoulder.bi, 0.92],[arm.elbow.bi, 0.08]] },
+      { center:[eP[0]-s*0.02, eP[1], 0], u:U_YZ, v:V_YZ, ru:rEl*1.02, rv:rEl*1.02, color:skinC, weights:[[arm.shoulder.bi, 0.65],[arm.elbow.bi, 0.35]] },
+      { center:[eP[0]+s*0.02, eP[1], 0], u:U_YZ, v:V_YZ, ru:rEl, rv:rEl, color:skinC, weights:[[arm.shoulder.bi, 0.35],[arm.elbow.bi, 0.65]] },
+      { center:[eP[0] + (wP[0]-eP[0])*0.35, wP[1], 0], u:U_YZ, v:V_YZ, ru:rFo, rv:rFo, color:skinC, weights:[[arm.elbow.bi, 0.95],[arm.wrist.bi, 0.05]] },
+      { center:[wP[0], wP[1], 0], u:U_YZ, v:V_YZ, ru:rWr, rv:rWr*1.12, color:skinC, weights:[[arm.elbow.bi, 0.25],[arm.wrist.bi, 0.75]] }
+    ], 12, true, true);
+
+    const palmLen = 0.084 * handS;
+    gb.addTube([
+      { center:[wP[0], wP[1], 0], u:U_YZ, v:V_YZ, ru:0.016*handS, rv:0.032*handS, color:skinC, weights:[[arm.elbow.bi, 0.10],[arm.wrist.bi, 0.90]] },
+      { center:[wP[0] + s*palmLen*0.55, wP[1], 0], u:U_YZ, v:V_YZ, ru:0.015*handS, rv:0.040*handS, color:skinC, weights:[[arm.wrist.bi, 1]] },
+      { center:[wP[0] + s*palmLen, wP[1], 0], u:U_YZ, v:V_YZ, ru:0.013*handS, rv:0.038*handS, color:skinC, weights:[[arm.wrist.bi, 0.85],[arm.fingers.Index.f1.bi, 0.05],[arm.fingers.Middle.f1.bi, 0.05],[arm.fingers.Ring.f1.bi, 0.05]] }
+    ], 10, true, true);
+
+    Object.entries(arm.fingers).forEach(([fName, f]) => {
+      const p1 = wp(f.f1), p2 = wp(f.f2), p3 = wp(f.f3);
+      const dir = new THREE.Vector3(p2[0]-p1[0], p2[1]-p1[1], p2[2]-p1[2]).normalize();
+      const tip = [p3[0] + dir.x * f.tipLen, p3[1] + dir.y * f.tipLen, p3[2] + dir.z * f.tipLen];
+      const up = new THREE.Vector3(0, 1, 0);
+      const sideV = new THREE.Vector3().crossVectors(dir, up).normalize();
+      const uArr = [up.x, up.y, up.z];
+      const vArr = [sideV.x, sideV.y, sideV.z];
+      const rBase = (fName === 'Thumb' ? 0.010 : (fName === 'Pinky' ? 0.007 : 0.0085)) * handS;
+      gb.addTube([
+        { center:p1, u:uArr, v:vArr, ru:rBase, rv:rBase, color:skinC, weights:[[arm.wrist.bi, 0.35],[f.f1.bi, 0.65]] },
+        { center:p2, u:uArr, v:vArr, ru:rBase*0.88, rv:rBase*0.88, color:skinC, weights:[[f.f1.bi, 0.5],[f.f2.bi, 0.5]] },
+        { center:p3, u:uArr, v:vArr, ru:rBase*0.76, rv:rBase*0.76, color:skinC, weights:[[f.f2.bi, 0.5],[f.f3.bi, 0.5]] },
+        { center:tip, u:uArr, v:vArr, ru:rBase*0.48, rv:rBase*0.48, color:skinC, weights:[[f.f3.bi, 1]] }
+      ], 8, true, true);
+    });
+  };
+  buildArmMesh(armL, 'L');
+  buildArmMesh(armR, 'R');
+
+  // Skinned Legs & Feet (SL thigh saddle bags, quad/calf muscle, foot sizing)
+  const buildLegMesh = (leg, side) => {
+    const s = side === 'L' ? 1 : -1;
+    const hP = wp(leg.hip), kP = wp(leg.knee), aP = wp(leg.ankle), fP = wp(leg.foot), tP = wp(leg.toe);
+    const rThigh = 0.072 * mBase * (0.75 + 0.25 * hipW);
+    const saddleOuter = (0.006 + 0.038 * saddleAmt + 0.016 * fat) * thick;
+    const quadDepth = (0.008 + 0.028 * legMus) * thick;
+    const rKnee = 0.052 * mBase;
+    const rCalf = 0.052 * mBase * (0.88 + 0.26 * legMus);
+    const calfBack = (0.010 + 0.032 * legMus) * thick;
+    const rAnkle = 0.037 * mBase;
+
+    gb.addTube([
+      { center:[hP[0], hP[1]+0.03*h, 0], u:U_XZ, v:V_XZ, ru:rThigh*1.08, rv:rThigh*1.08, back:buttDepth*0.35, color:suitBottomC, weights:[[pelvis.bi, 0.45],[leg.hip.bi, 0.55]] },
+      { center:[hP[0] + s*saddleOuter*0.35, hP[1]-thighLen*0.24, 0], u:U_XZ, v:V_XZ, ru:rThigh + saddleOuter*0.65, rv:rThigh, front:quadDepth*0.7, color:suitBottomC, weights:[[pelvis.bi, 0.15],[leg.hip.bi, 0.85]] },
+      { center:[hP[0], hP[1]-thighLen*0.58, 0], u:U_XZ, v:V_XZ, ru:rThigh*0.86, rv:rThigh*0.86, front:quadDepth, color:suitBottomC, weights:[[leg.hip.bi, 0.90],[leg.knee.bi, 0.10]] },
+      { center:[kP[0], kP[1]+0.025*h, 0], u:U_XZ, v:V_XZ, ru:rKnee, rv:rKnee, color:skinC, weights:[[leg.hip.bi, 0.65],[leg.knee.bi, 0.35]] },
+      { center:[kP[0], kP[1]-0.025*h, 0], u:U_XZ, v:V_XZ, ru:rKnee, rv:rKnee, color:skinC, weights:[[leg.hip.bi, 0.35],[leg.knee.bi, 0.65]] },
+      { center:[kP[0], kP[1]-shinLen*0.34, 0], u:U_XZ, v:V_XZ, ru:rCalf, rv:rCalf, back:calfBack, color:skinC, weights:[[leg.knee.bi, 0.95],[leg.ankle.bi, 0.05]] },
+      { center:[aP[0], aP[1], 0], u:U_XZ, v:V_XZ, ru:rAnkle, rv:rAnkle, color:shoeC, weights:[[leg.knee.bi, 0.30],[leg.ankle.bi, 0.70]] },
+      { center:[fP[0], fP[1], fP[2]-0.03*footS], u:U_XZ, v:V_XZ, ru:rAnkle*1.12, rv:rAnkle*1.25, color:shoeC, weights:[[leg.ankle.bi, 0.50],[leg.foot.bi, 0.50]] }
+    ], 14, true, true);
+
+    gb.addTube([
+      { center:[aP[0], fP[1], aP[2]-0.02*footS], u:U_XY, v:V_XY, ru:0.042*footS, rv:0.032*footS, color:shoeC, weights:[[leg.ankle.bi, 0.50],[leg.foot.bi, 0.50]] },
+      { center:[fP[0], fP[1]-0.005*h, fP[2]+0.03*footS], u:U_XY, v:V_XY, ru:0.047*footS, rv:0.026*footS, color:shoeC, weights:[[leg.foot.bi, 0.85],[leg.toe.bi, 0.15]] },
+      { center:[tP[0], tP[1], tP[2]+0.045*footS], u:U_XY, v:V_XY, ru:0.040*footS, rv:0.018*footS, color:shoeC, weights:[[leg.foot.bi, 0.30],[leg.toe.bi, 0.70]] }
+    ], 10, true, true);
+  };
+  buildLegMesh(legL, 'L');
+  buildLegMesh(legR, 'R');
+
+  if (tailBones) {
+    const tp = tailBones.map(wp);
+    const tailTip = [tp[3][0], tp[3][1] + 0.04*h, tp[3][2] - 0.14*h];
+    gb.addTube([
+      { center:tp[0], u:U_XY, v:V_XY, ru:0.042*thick, rv:0.042*thick, color:suitBottomC, weights:[[pelvis.bi, 0.4],[tailBones[0].bi, 0.6]] },
+      { center:tp[1], u:U_XY, v:V_XY, ru:0.038*thick, rv:0.038*thick, color:suitBottomC, weights:[[tailBones[0].bi, 0.5],[tailBones[1].bi, 0.5]] },
+      { center:tp[2], u:U_XY, v:V_XY, ru:0.030*thick, rv:0.030*thick, color:suitTopC, weights:[[tailBones[1].bi, 0.5],[tailBones[2].bi, 0.5]] },
+      { center:tp[3], u:U_XY, v:V_XY, ru:0.024*thick, rv:0.024*thick, color:visorC, weights:[[tailBones[2].bi, 0.5],[tailBones[3].bi, 0.5]] },
+      { center:tailTip, u:U_XY, v:V_XY, ru:0.008*thick, rv:0.008*thick, color:visorC, weights:[[tailBones[3].bi, 1]] }
+    ], 10, true, true);
+  }
+
+  const buildWingMesh = (wb, side) => {
+    if (!wb) return;
+    const s = side === 'L' ? 1 : -1;
+    const p = wb.map(wp);
+    const tip = [p[2][0] + s*0.22*h, p[2][1] - 0.14*h, p[2][2] - 0.03*h];
+    gb.addTube([
+      { center:p[0], u:U_YZ, v:V_YZ, ru:0.022, rv:0.022, color:suitTopC, weights:[[chest.bi, 0.4],[wb[0].bi, 0.6]] },
+      { center:p[1], u:U_YZ, v:V_YZ, ru:0.018, rv:0.018, color:suitTopC, weights:[[wb[0].bi, 0.5],[wb[1].bi, 0.5]] },
+      { center:p[2], u:U_YZ, v:V_YZ, ru:0.014, rv:0.014, color:visorC, weights:[[wb[1].bi, 0.5],[wb[2].bi, 0.5]] },
+      { center:tip, u:U_YZ, v:V_YZ, ru:0.006, rv:0.006, color:visorC, weights:[[wb[2].bi, 1]] }
+    ], 8, true, true);
+    gb.addTube([
+      { center:[p[0][0], p[0][1]-0.02*h, p[0][2]], u:U_XY, v:V_XY, ru:0.015, rv:0.08*h, color:suitTopC, weights:[[wb[0].bi, 1]] },
+      { center:[p[1][0], p[1][1]-0.11*h, p[1][2]], u:U_XY, v:V_XY, ru:0.010, rv:0.15*h, color:suitTopC, weights:[[wb[1].bi, 1]] },
+      { center:[p[2][0], p[2][1]-0.16*h, p[2][2]], u:U_XY, v:V_XY, ru:0.008, rv:0.14*h, color:visorC, weights:[[wb[2].bi, 1]] },
+      { center:[tip[0], tip[1]-0.08*h, tip[2]], u:U_XY, v:V_XY, ru:0.004, rv:0.04*h, color:visorC, weights:[[wb[2].bi, 1]] }
+    ], 8, true, true);
+  };
+  buildWingMesh(wingBonesL, 'L');
+  buildWingMesh(wingBonesR, 'R');
+
+  const geo = gb.toGeometry();
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.06 });
+  const skinnedMesh = new THREE.SkinnedMesh(geo, mat);
+  skinnedMesh.frustumCulled = false;
+  skinnedMesh.add(pelvis.b);
+  const skeleton = new THREE.Skeleton(skeletonBones);
+  skinnedMesh.bind(skeleton);
+  builtInSkinnedMesh = skinnedMesh;
+
+  root = new THREE.Group();
+  root.add(skinnedMesh);
+  root.add(new THREE.SkeletonHelper(skinnedMesh));
+  scene.add(root);
+
+  collectBones();
+
+  if (preservePose) {
+    bones.forEach(b => {
+      const q = savedQuats.get(b.name);
+      if (q) b.quaternion.copy(q);
+    });
+    if (savedHipsOffset) {
+      pelvis.b.position.add(savedHipsOffset);
+    }
+    const reselect = bones.find(b => b.name === prevSelectedName);
+    if (reselect) selectBone(reselect);
+  } else {
+    frameObject(root);
+    selectBone(pelvis.b);
+  }
+
+  if (shapeState.suitMode === 'weights') applyWeightPaintColors();
+  setStatus('SL Bento avatar ready (' + bones.length + ' bones, 4-bone skinning).');
+}
+
+function rebuildBentoAvatarPreservePose(){
+  if (!isBuiltInAvatar) {
+    setStatus('Shaping sliders apply to the built-in Bento avatar.');
+    return;
+  }
+  flushPoseTween();
+  buildDemo(true);
+}
+
+// ---------- Bento Hand Presets & Finger Curl Sliders ----------
+let handTargetSide = 'both';
+const fingerCurlState = { Thumb:0, Index:0, Middle:0, Ring:0, Pinky:0 };
+const HAND_PRESETS = {
+  'Open':    { Thumb:0,  Index:0,  Middle:0,  Ring:0,  Pinky:0 },
+  'Relaxed': { Thumb:20, Index:25, Middle:32, Ring:38, Pinky:44 },
+  'Fist':    { Thumb:65, Index:92, Middle:95, Ring:95, Pinky:95 },
+  'Point':   { Thumb:55, Index:0,  Middle:92, Ring:94, Pinky:94 },
+  'Peace':   { Thumb:58, Index:0,  Middle:0,  Ring:92, Pinky:94 },
+  'Grip':    { Thumb:48, Index:62, Middle:65, Ring:68, Pinky:70 },
+  'Spread':  { Thumb:0,  Index:5,  Middle:0,  Ring:5,  Pinky:5, spread:true }
+};
+
+function applyFingerCurl(fingerName, pct, sideMode, spread = false){
+  const sides = sideMode === 'both' ? ['L', 'R'] : [sideMode];
+  const t = THREE.MathUtils.clamp(pct / 100, 0, 1);
+  sides.forEach(s => {
+    const sign = s === 'L' ? -1 : 1;
+    const deg1 = (fingerName === 'Thumb' ? 42 : 76) * t;
+    const deg2 = (fingerName === 'Thumb' ? 35 : 88) * t;
+    const deg3 = (fingerName === 'Thumb' ? 28 : 65) * t;
+    const spreadY = spread ? (fingerName === 'Index' ? 12 : fingerName === 'Ring' ? -8 : fingerName === 'Pinky' ? -16 : 0) * (s === 'L' ? 1 : -1) : 0;
+
+    [1, 2, 3].forEach(seg => {
+      const role = fingerName.toLowerCase() + seg + s;
+      const bone = bones.find(b => roleOf(b.name) === role);
+      if (!bone) return;
+      const rest = restPose.get(bone);
+      if (!rest) return;
+      const deg = seg === 1 ? deg1 : (seg === 2 ? deg2 : deg3);
+      const e = new THREE.Euler(
+        0,
+        THREE.MathUtils.degToRad(seg === 1 ? spreadY : 0),
+        THREE.MathUtils.degToRad(sign * deg),
+        'XYZ'
+      );
+      bone.quaternion.copy(rest.q).premultiply(new THREE.Quaternion().setFromEuler(e));
+    });
+  });
+  syncSliders();
+}
+
+function setupHandsUi(){
+  document.querySelectorAll('.handSide').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.handSide').forEach(b => b.classList.remove('sel'));
+      btn.classList.add('sel');
+      handTargetSide = btn.dataset.side;
+    };
+  });
+
+  const hpEl = document.getElementById('handPresets');
+  Object.entries(HAND_PRESETS).forEach(([name, vals]) => {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.className = 'secondary chipbtn';
+    b.onclick = () => {
+      flushPoseTween();
+      ['Thumb','Index','Middle','Ring','Pinky'].forEach(f => {
+        fingerCurlState[f] = vals[f];
+        const sl = document.getElementById('fn_' + f);
+        const lb = document.getElementById('fnv_' + f);
+        if (sl) sl.value = vals[f];
+        if (lb) lb.textContent = vals[f] + '%';
+        applyFingerCurl(f, vals[f], handTargetSide, !!vals.spread);
+      });
+      setStatus(`Hand pose: ${name} (${handTargetSide === 'both' ? 'Both' : handTargetSide})`);
+    };
+    hpEl.appendChild(b);
+  });
+
+  const fsEl = document.getElementById('fingerSliders');
+  ['Thumb','Index','Middle','Ring','Pinky'].forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'sliderRow';
+    row.innerHTML = `<span>${f}</span><input type="range" id="fn_${f}" min="0" max="100" value="0"><span id="fnv_${f}">0%</span>`;
+    row.querySelector('input').addEventListener('input', ev => {
+      flushPoseTween();
+      const v = +ev.target.value;
+      fingerCurlState[f] = v;
+      document.getElementById('fnv_' + f).textContent = v + '%';
+      applyFingerCurl(f, v, handTargetSide, false);
+    });
+    fsEl.appendChild(row);
+  });
+}
 
 // ---------- BVH: load, retarget by name/role, play + scrub ----------
 function retargetBVH(result){
   if (!root || !bones.length) { setStatus('Load a rigged model first, then the BVH.'); return; }
-  const srcBones = result.skeleton.bones;
+  poseTween = null;
   const byName = new Map(bones.map(b => [b.name, b]));
   const byRole = new Map(); bones.forEach(b => { const r = roleOf(b.name); if (r && !byRole.has(r)) byRole.set(r, b); });
   const tracks = [];
@@ -309,14 +1505,15 @@ function retargetBVH(result){
     if (!target) return;
     const prop = t.name.endsWith('.quaternion') ? 'quaternion' : (t.name.endsWith('.position') ? 'position' : null);
     if (!prop) return;
-    if (prop === 'position' && roleOf(target.name) !== 'hips') return; // root motion only
+    if (prop === 'position' && roleOf(target.name) !== 'hips') return;
     const nt = t.clone(); nt.name = target.name + '.' + prop; tracks.push(nt);
   });
   if (!tracks.length) { setStatus('BVH loaded but no bones matched this rig.'); return; }
   const clip = new THREE.AnimationClip('BVH motion', result.clip.duration, tracks);
   if (!mixer) mixer = new THREE.AnimationMixer(root);
   playClip(clip);
-  setStatus('BVH retargeted: ' + tracks.length + ' tracks. Scrub or play it, then tweak bones.');
+  setActivePoseId('');
+  setStatus('BVH retargeted: ' + tracks.length + ' tracks.');
 }
 
 // ---------- file inputs ----------
@@ -327,22 +1524,27 @@ document.getElementById('modelFile').addEventListener('change', ev => {
 });
 document.getElementById('bvhFile').addEventListener('change', ev => {
   const f = ev.target.files[0]; if (!f) return;
-  const url = URL.createObjectURL(f);
-  new BVHLoader().load(url, retargetBVH, undefined, e => setStatus('BVH load failed: ' + e.message));
+  new BVHLoader().load(URL.createObjectURL(f), retargetBVH, undefined, e => setStatus('BVH load failed: ' + e.message));
 });
 document.getElementById('poseFile').addEventListener('change', async ev => {
   const f = ev.target.files[0]; if (!f) return;
   try {
+    flushPoseTween();
     const pose = JSON.parse(await f.text());
+    if (pose.shape && typeof pose.shape === 'object' && isBuiltInAvatar) {
+      Object.assign(shapeState, pose.shape);
+      syncShapeUiControls();
+      buildDemo(false);
+    }
     bones.forEach(b => {
       const q = pose.bones?.[b.name]; if (!q) return;
       b.quaternion.set(q[0], q[1], q[2], q[3]);
     });
+    setActivePoseId('');
     syncSliders(); setStatus('Pose imported.');
   } catch(e) { setStatus('Pose import failed: ' + e.message); }
 });
 
-// drag & drop onto the stage
 stage.addEventListener('dragover', e => e.preventDefault());
 stage.addEventListener('drop', e => {
   e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return;
@@ -364,6 +1566,7 @@ function pickJoint(e){
 }
 renderer.domElement.addEventListener('pointerdown', e => {
   const b = pickJoint(e); if (!b) return;
+  flushPoseTween();
   dragBone = b; twistMode = e.shiftKey || e.pointerType === 'touch' && e.isPrimary === false;
   dragStart = { x:e.clientX, y:e.clientY }; selectBone(b); controls.enabled = false;
   renderer.domElement.setPointerCapture(e.pointerId);
@@ -394,7 +1597,8 @@ scrub.addEventListener('input', () => {
 
 // ---------- export ----------
 function poseJSON(){
-  const out = { app:'Avatar Poser', version:1, bones:{} };
+  flushPoseTween();
+  const out = { app:'Avatar Poser', version:2, rig:'SL_Bento', shape:shapeState, bones:{} };
   bones.forEach(b => { const q = b.quaternion; out.bones[b.name] = [q.x, q.y, q.z, q.w]; });
   return JSON.stringify(out, null, 2);
 }
@@ -413,41 +1617,29 @@ document.getElementById('exportJson').onclick = () => {
   setStatus('Pose JSON saved.');
 };
 document.getElementById('exportPng').onclick = () => {
+  flushPoseTween();
   renderer.render(scene, camera);
   download('avatar-pose.png', renderer.domElement.toDataURL('image/png'), false);
   setStatus('PNG snapshot saved.');
 };
 
-// ---------- built-in demo character (procedural skinned capsule figure) ----------
-// A minimal rigged humanoid built in code so the app is posable out of the box,
-// before any user model is loaded. Bones use Mixamo-style names so presets and
-// BVH role-matching work on it too.
-function buildDemo(){
-  const geo = new THREE.CapsuleGeometry(0.32, 1.0, 6, 14);
-  const pos = geo.attributes.position;
-  const idx = [], wts = [];
-  const names = ['mixamorig:Hips','mixamorig:Spine','mixamorig:Head'];
-  for (let i=0;i<pos.count;i++){
-    const y = pos.getY(i);
-    const bi = y < -0.1 ? 0 : (y < 0.45 ? 1 : 2);
-    idx.push(bi,0,0,0); wts.push(1,0,0,0);
-  }
-  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(idx,4));
-  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(wts,4));
-  const hips = new THREE.Bone(); hips.name = names[0]; hips.position.y = 0.95;
-  const spine = new THREE.Bone(); spine.name = names[1]; spine.position.y = 0.45; hips.add(spine);
-  const head = new THREE.Bone(); head.name = names[2]; head.position.y = 0.55; spine.add(head);
-  const mesh = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ color:0x7fa8d0, roughness:0.7 }));
-  mesh.position.y = 0.95; mesh.add(hips); mesh.bind(new THREE.Skeleton([hips, spine, head]));
-  root = new THREE.Group(); root.add(mesh); scene.add(root);
-  collectBones(); frameObject(root);
-  setStatus('Demo figure loaded (3 bones). Load a GLB for a full rig, and a BVH to animate it.');
-}
-
 // ---------- main loop ----------
 function tick(){
   requestAnimationFrame(tick);
   const dt = clock.getDelta();
+  if (poseTween) {
+    poseTween.elapsed += dt;
+    const t = Math.min(1, poseTween.elapsed / poseTween.duration);
+    const ease = t * (2 - t);
+    poseTween.targets.forEach(({ bone, startPos, startQuat, endPos, endQuat }) => {
+      bone.position.lerpVectors(startPos, endPos, ease);
+      bone.quaternion.slerpQuaternions(startQuat, endQuat, ease);
+    });
+    if (t >= 1) {
+      poseTween = null;
+      syncSliders();
+    }
+  }
   if (mixer && playing) {
     mixer.update(dt);
     if (action && clipDur) {
@@ -455,13 +1647,35 @@ function tick(){
       document.getElementById('scrubT').textContent = (action.time % clipDur).toFixed(1) + 's';
     }
   }
-  // keep joint handles on their bones
   const v = new THREE.Vector3();
   jointGroup.children.forEach(s => { s.userData.bone.getWorldPosition(v); s.position.copy(v); });
   controls.update(); renderer.render(scene, camera);
 }
-buildDemo(); tick();
-setStatus('Ready. Load a rigged GLB/glTF model to pose it.');
+
+async function initPoses(){
+  if (window.AvatarPoser && typeof window.AvatarPoser.getPresetPosesJson === 'function') {
+    loadPoseCatalogPayload(window.AvatarPoser.getPresetPosesJson());
+    return;
+  }
+  try {
+    const res = await fetch('./poses.json');
+    if (res.ok) loadPoseCatalogPayload(await res.text());
+  } catch (_) {}
+}
+
+try {
+  setupShapeUi();
+  setupHandsUi();
+  buildDemo(false);
+  initPoses();
+  tick();
+  if (window.AvatarPoser && typeof window.AvatarPoser.onEngineReady === 'function') {
+    window.AvatarPoser.onEngineReady();
+  }
+} catch (err) {
+  console.error('3D engine startup error:', err);
+  setStatus('3D engine error: ' + (err && err.message ? err.message : String(err)));
+}
 </script>
 </body>
 </html>
